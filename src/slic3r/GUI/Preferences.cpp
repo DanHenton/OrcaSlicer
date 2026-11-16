@@ -73,9 +73,8 @@
 #include "NetworkPluginDialog.hpp"
 #include "DownloadProgressDialog.hpp"
 
-#include <boost/uuid/uuid.hpp>
-#include <boost/uuid/uuid_generators.hpp>
-#include <boost/uuid/uuid_io.hpp>
+#include <wx/clipbrd.h>
+#include <wx/dataobj.h>
 
 #ifdef __WINDOWS__
 #ifdef _MSW_DARK_MODE
@@ -2380,30 +2379,40 @@ void PreferencesDialog::create_items()
         "printing_api_port",
         [](wxString) {}));
     {
-        // create_item_input applies a digits-only validator; show the UUID token read-only instead.
+        // Short base62 token: selectable read-only field + Copy (create_item_input is digits-only).
         const wxString token_tip = _L("Required X-Api-Token header value. Regenerating disconnects existing clients.");
         wxBoxSizer *token_sizer = create_item_label(_L("Printing API token"), token_tip);
-        auto *token_text = new wxStaticText(m_parent, wxID_ANY,
-            wxString::FromUTF8(app_config->get("printing_api_token")),
-            wxDefaultPosition, wxSize(FromDIP(280), -1), wxST_ELLIPSIZE_END);
-        token_text->SetForegroundColour(DESIGN_GRAY600_COLOR);
-        token_text->SetFont(::Label::Body_14);
-        token_text->SetToolTip(wxString::FromUTF8(app_config->get("printing_api_token")));
-        token_sizer->Add(token_text, 0, wxALIGN_CENTER_VERTICAL);
+        const wxString token_wx = wxString::FromUTF8(app_config->get("printing_api_token"));
+        auto *token_ctrl = new wxTextCtrl(m_parent, wxID_ANY, token_wx, wxDefaultPosition,
+            wxSize(FromDIP(140), -1), wxTE_READONLY);
+        token_ctrl->SetForegroundColour(DESIGN_GRAY600_COLOR);
+        token_ctrl->SetFont(::Label::Body_14);
+        token_ctrl->SetToolTip(token_tip);
+        token_sizer->Add(token_ctrl, 0, wxALIGN_CENTER_VERTICAL);
+
+        auto *copy_btn = new Button(m_parent, _L("Copy"));
+        copy_btn->SetStyle(ButtonStyle::Regular, ButtonType::Parameter);
+        copy_btn->SetToolTip(_L("Copy Printing API token to clipboard"));
+        copy_btn->Bind(wxEVT_BUTTON, [token_ctrl](wxCommandEvent &) {
+            wxClipboardLocker lock;
+            if (!lock)
+                return;
+            wxTheClipboard->SetData(new wxTextDataObject(token_ctrl->GetValue()));
+        });
+        token_sizer->Add(copy_btn, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, FromDIP(8));
         g_sizer->Add(token_sizer);
+
         g_sizer->Add(create_item_button(
             _L("Regenerate Printing API token"),
             _L("Regenerate"),
             "",
             _L("Create a new API token and restart the Printing API server."),
-            [token_text]() {
-                boost::uuids::uuid uuid = boost::uuids::random_generator()();
-                const std::string token = to_string(uuid);
+            [token_ctrl]() {
+                const std::string token = AppConfig::generate_printing_api_token();
                 GUI::wxGetApp().app_config->set("printing_api_token", token);
                 GUI::wxGetApp().app_config->save();
                 const wxString token_wx = wxString::FromUTF8(token);
-                token_text->SetLabel(token_wx);
-                token_text->SetToolTip(token_wx);
+                token_ctrl->SetValue(token_wx);
                 GUI::wxGetApp().stop_printing_api();
                 GUI::wxGetApp().start_printing_api();
             }));
