@@ -128,6 +128,10 @@ public:
 	// Override missing or keys with their defaults.
 	void 			   	set_defaults();
 
+	// PrintingAPI localhost token: 10 random base62 chars (same alphabet as preset setting_ids).
+	// Short on purpose for Preferences copy/paste — not a UUID and not Sqids (no new dep).
+	static std::string	generate_printing_api_token();
+
 	// Load the slic3r.ini from a user profile directory (or a datadir, if configured).
 	// Return an error string, or an empty string on success.
 	std::string         load(bool read_only = false);

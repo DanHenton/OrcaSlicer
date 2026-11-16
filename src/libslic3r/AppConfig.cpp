@@ -126,6 +126,24 @@ void AppConfig::reset()
 };
 
 // Override missing or keys with their defaults.
+std::string AppConfig::generate_printing_api_token()
+{
+    // Same alphabet as Preset::generate_preset_setting_id — URL-safe, no punctuation.
+    static const char ALPHABET[] = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+    constexpr size_t k_len = 10;
+    const boost::uuids::uuid entropy = boost::uuids::random_generator()();
+    std::string out;
+    out.reserve(k_len);
+    size_t n = 0;
+    for (unsigned char b : entropy) {
+        if (n >= k_len)
+            break;
+        out.push_back(ALPHABET[b % 62]);
+        ++n;
+    }
+    return out;
+}
+
 void AppConfig::set_defaults()
 {
     if (m_mode == EAppMode::Editor) {
@@ -485,9 +503,13 @@ void AppConfig::set_defaults()
     // 13131 avoids clash with stock orcaslicer_mcp_plugin default (13130).
     if (get("printing_api_port").empty())
         set("printing_api_port", "13131");
-    if (get("printing_api_token").empty()) {
-        boost::uuids::uuid uuid = boost::uuids::random_generator()();
-        set("printing_api_token", to_string(uuid));
+    {
+        const std::string token = get("printing_api_token");
+        // Empty, or legacy UUID from the first prefs wiring pass → mint a short base62 token.
+        const bool legacy_uuid = token.size() == 36 && token[8] == '-' && token[13] == '-' &&
+                                 token[18] == '-' && token[23] == '-';
+        if (token.empty() || legacy_uuid)
+            set("printing_api_token", generate_printing_api_token());
     }
 
     // Orca
