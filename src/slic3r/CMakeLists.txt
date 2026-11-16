@@ -281,6 +281,14 @@ set(SLIC3R_GUI_SOURCES
     GUI/HMSPanel.hpp
     GUI/HttpServer.cpp
     GUI/HttpServer.hpp
+    GUI/PrintingAPI/Server.cpp
+    GUI/PrintingAPI/Server.hpp
+    GUI/PrintingAPI/Controller.cpp
+    GUI/PrintingAPI/Controller.hpp
+    GUI/PrintingAPI/GuiGate.cpp
+    GUI/PrintingAPI/GuiGate.hpp
+    GUI/PrintingAPI/ConfigAccess.cpp
+    GUI/PrintingAPI/ConfigAccess.hpp
     GUI/I18N.cpp
     GUI/I18N.hpp
     GUI/DragDropPanel.cpp
