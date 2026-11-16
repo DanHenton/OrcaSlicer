@@ -12,6 +12,7 @@ Localhost HTTP API for the Printing fork (`/api/…`, Boost.Beast + nlohmann/jso
 
 **Wired (P1):**
 - Live `GET /api/plate/render` (PNG plate thumbnail)
+- Live `POST /api/project/new` (fresh empty project + `project_id`; not a save)
 - Live `POST /api/project/save` (absolute `.3mf` path)
 - Live `POST /api/export/gcode` (copy current slice gcode to absolute path)
 - Live `GET /api/config/diff` (changed keys vs session baseline before first put)

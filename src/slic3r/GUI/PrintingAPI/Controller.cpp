@@ -133,6 +133,14 @@ Response Controller::handle(const Request &req)
         }
     }
 
+    if (req.method == "POST" && path == "/api/project/new") {
+        try {
+            return new_project(req.body);
+        } catch (const std::exception &e) {
+            return {503, {{"error", "ui_unavailable"}, {"detail", e.what()}}};
+        }
+    }
+
     if (req.method == "POST" && path == "/api/project/save") {
         try {
             return save_project(req.body);

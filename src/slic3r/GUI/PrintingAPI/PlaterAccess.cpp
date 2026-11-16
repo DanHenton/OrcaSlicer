@@ -22,6 +22,9 @@
 #include <boost/algorithm/string.hpp>
 #include <boost/filesystem.hpp>
 #include <boost/nowide/fstream.hpp>
+#include <boost/uuid/uuid.hpp>
+#include <boost/uuid/uuid_generators.hpp>
+#include <boost/uuid/uuid_io.hpp>
 
 #include <mutex>
 #include <sstream>
@@ -45,6 +48,35 @@ SliceTracker &tracker()
 {
     static SliceTracker t;
     return t;
+}
+
+struct SessionProject
+{
+    std::mutex  mutex;
+    std::string project_id;
+};
+
+SessionProject &session_project()
+{
+    static SessionProject s;
+    return s;
+}
+
+std::string make_project_id()
+{
+    return to_string(boost::uuids::random_generator()());
+}
+
+std::string current_project_id()
+{
+    std::lock_guard<std::mutex> lock(session_project().mutex);
+    return session_project().project_id;
+}
+
+void set_session_project_id(const std::string &id)
+{
+    std::lock_guard<std::mutex> lock(session_project().mutex);
+    session_project().project_id = id;
 }
 
 void set_tracker(const std::string &state, double progress = 0.0, const std::string &error = {})
@@ -154,6 +186,13 @@ nlohmann::json status_json()
         PresetBundle  *bundle = wxGetApp().preset_bundle;
         const bool     ready  = plater != nullptr && bundle != nullptr && wxGetApp().initialized();
         out["ready"]          = ready;
+        {
+            const std::string pid = current_project_id();
+            if (!pid.empty())
+                out["project_id"] = pid;
+            else
+                out["project_id"] = nullptr;
+        }
 
         nlohmann::json plate = nlohmann::json::object();
         nlohmann::json objects = nlohmann::json::array();
@@ -548,6 +587,62 @@ Response export_gcode_to_path(const std::string &body)
     if (!boost::filesystem::exists(out) || boost::filesystem::file_size(out) == 0)
         return {500, {{"error", "export_empty"}, {"path", dest}}};
     return {200, {{"path", dest}, {"bytes", boost::filesystem::file_size(out)}, {"src", src}}};
+}
+
+Response new_project(const std::string &body)
+{
+    nlohmann::json in;
+    try {
+        in = nlohmann::json::parse(body.empty() ? "{}" : body);
+    } catch (const nlohmann::json::parse_error &) {
+        return {400, {{"error", "invalid_json"}}};
+    }
+    if (!in.is_object())
+        return {400, {{"error", "invalid_body"}}};
+
+    std::string name;
+    if (in.contains("name") && in["name"].is_string())
+        name = in["name"].get<std::string>();
+    if (name.empty())
+        name = "Untitled";
+
+    const std::string project_id = make_project_id();
+
+    nlohmann::json result = GuiGate::run<nlohmann::json>(
+        [name, project_id]() {
+            Plater *plater = wxGetApp().plater();
+            if (plater == nullptr)
+                return nlohmann::json{{"error", "plater_unavailable"}};
+
+            // skip_confirm + silent: no dialogs / tab switches for agent callers.
+            const int rc = plater->new_project(/*skip_confirm=*/true, /*silent=*/true,
+                                               wxString::FromUTF8(name), /*reload_presets=*/true);
+            if (rc == wxID_CANCEL)
+                return nlohmann::json{{"error", "cancelled"}};
+
+            set_tracker("idle");
+            set_session_project_id(project_id);
+
+            PartPlate *plate = plater->get_partplate_list().get_curr_plate();
+            const std::size_t object_count = plater->model().objects.size();
+            return nlohmann::json{
+                {"project_id", project_id},
+                {"name", name},
+                {"empty", object_count == 0},
+                {"plate",
+                 {{"object_count", object_count},
+                  {"slice_result_valid", plate && plate->is_slice_result_valid()}}},
+                {"slice", {{"state", "idle"}, {"mode", "complete"}}},
+            };
+        },
+        /*timeout_s=*/120);
+
+    if (result.contains("error")) {
+        if (result["error"] == "cancelled")
+            return {409, result};
+        return {400, result};
+    }
+    return {200, result};
 }
 
 }}} // namespace Slic3r::GUI::PrintingAPI
