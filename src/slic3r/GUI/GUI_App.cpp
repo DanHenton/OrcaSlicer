@@ -255,6 +255,7 @@
 #include "slic3r/GUI/ConfigWizardTypes.hpp"
 #include "slic3r/GUI/Gizmos/GLGizmosManager.hpp"
 #include "slic3r/GUI/HttpServer.hpp"
+#include "slic3r/GUI/PrintingAPI/Server.hpp"
 #include "slic3r/GUI/ImGuiWrapper.hpp"
 #include "slic3r/GUI/ParamsDialog.hpp"
 #include "slic3r/GUI/ParamsPanel.hpp"
@@ -1237,6 +1238,9 @@ void GUI_App::post_init()
     if (m_startup_cloud_report)
         std::exchange(m_startup_cloud_report, nullptr)();
 
+    // PrintingAPI: start after UI is ready so GuiGate can marshal to the wx thread.
+    start_printing_api();
+
     BOOST_LOG_TRIVIAL(info) << "finished post_init";
 //BBS: remove the single instance currently
 #ifdef _WIN32
@@ -1267,6 +1271,7 @@ GUI_App::GUI_App()
     , m_downloader(std::make_unique<Downloader>())
 	, m_other_instance_message_handler(std::make_unique<OtherInstanceMessageHandler>())
     , m_http_server(std::make_unique<HttpServer>())
+    , m_printing_api(std::make_unique<PrintingAPI::Server>())
     , m_action_registry(std::make_unique<ActionRegistry>())
 {
 	//app config initializes early becasuse it is used in instance checking in OrcaSlicer.cpp
@@ -1305,6 +1310,7 @@ void GUI_App::shutdown()
 
     if (m_is_recreating_gui) return;
     stop_http_server();
+    stop_printing_api();
     set_closing(true);
     Slic3r::PluginManager::instance().set_shutting_down();
 
@@ -2588,6 +2594,9 @@ GUI_App::~GUI_App()
 {
     BOOST_LOG_TRIVIAL(info) << __FUNCTION__<< boost::format(": enter");
 
+    // Stop before tearing down wx/Plater so in-flight GuiGate work cannot touch a dead UI.
+    stop_printing_api();
+
     if (m_agent)
         m_agent->set_printer_agent(nullptr);
     NetworkAgentFactory::clear_printer_agent_cache();
@@ -2936,6 +2945,7 @@ bool GUI_App::OnInit()
 int GUI_App::OnExit()
 {
     stop_http_server();
+    stop_printing_api();
     stop_sync_user_preset();
     if (m_startup_cloud_plugin_fetch_thread.joinable())
         m_startup_cloud_plugin_fetch_thread.join();
@@ -8464,6 +8474,38 @@ void GUI_App::stop_http_server()
     m_http_server->stop();
 }
 
+void GUI_App::start_printing_api()
+{
+    if (!m_printing_api || !app_config)
+        return;
+
+    PrintingAPI::ServerConfig cfg;
+    cfg.enabled = app_config->get_bool("printing_api_enabled");
+    cfg.bind    = app_config->get("printing_api_bind");
+    if (cfg.bind.empty())
+        cfg.bind = "127.0.0.1";
+    cfg.token = app_config->get("printing_api_token");
+    try {
+        cfg.port = std::stoi(app_config->get("printing_api_port"));
+    } catch (...) {
+        cfg.port = 13130;
+    }
+    if (cfg.port <= 0 || cfg.port > 65535)
+        cfg.port = 13130;
+
+    try {
+        m_printing_api->start(cfg);
+    } catch (const std::exception &ex) {
+        BOOST_LOG_TRIVIAL(error) << "PrintingAPI failed to start: " << ex.what();
+    }
+}
+
+void GUI_App::stop_printing_api()
+{
+    if (m_printing_api)
+        m_printing_api->stop();
+}
+
 #ifdef __linux__
 static const wxLanguageInfo* linux_get_existing_locale_language(const wxLanguageInfo* language,
                                                                 const wxLanguageInfo* system_language)
@@ -9206,6 +9248,10 @@ void GUI_App::open_preferences(PreferencesTab tab, const std::string& highlight_
 
     bool need_recreate_gui = false;
     std::string pending_language;
+    const std::string prev_printing_api_enabled = app_config->get("printing_api_enabled");
+    const std::string prev_printing_api_bind    = app_config->get("printing_api_bind");
+    const std::string prev_printing_api_port    = app_config->get("printing_api_port");
+    const std::string prev_printing_api_token   = app_config->get("printing_api_token");
     {
         // the dialog needs to be destroyed before the call to recreate_GUI()
         // or sometimes the application crashes into wxDialogBase() destructor
@@ -9241,6 +9287,15 @@ void GUI_App::open_preferences(PreferencesTab tab, const std::string& highlight_
             }
 #endif // _WIN32
         }
+    }
+
+    // Restart PrintingAPI when Developer prefs for it changed (or always apply current prefs).
+    if (prev_printing_api_enabled != app_config->get("printing_api_enabled") ||
+        prev_printing_api_bind != app_config->get("printing_api_bind") ||
+        prev_printing_api_port != app_config->get("printing_api_port") ||
+        prev_printing_api_token != app_config->get("printing_api_token")) {
+        stop_printing_api();
+        start_printing_api();
     }
 
     bool opengl_render_settings_changed = false;
