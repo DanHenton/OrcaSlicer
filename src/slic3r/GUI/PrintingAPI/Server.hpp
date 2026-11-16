@@ -11,7 +11,7 @@ struct ServerConfig
 {
     bool        enabled{false};
     std::string bind{"127.0.0.1"};
-    int         port{13130};
+    int         port{13131}; // not 13130 — reserved by stock orcaslicer_mcp_plugin
     std::string token;
 };
 

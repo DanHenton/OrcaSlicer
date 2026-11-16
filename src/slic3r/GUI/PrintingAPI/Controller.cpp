@@ -125,10 +125,39 @@ Response Controller::handle(const Request &req)
     if (req.method == "GET" && path == "/api/gcode")
         return get_gcode();
 
-    // P1 routes — still stubs.
-    if (path == "/api/plate/render" || path == "/api/project/save" || path == "/api/export/gcode" ||
-        path == "/api/config/diff") {
-        return {501, {{"error", "not_implemented"}, {"path", path}}};
+    if (req.method == "GET" && path == "/api/plate/render") {
+        try {
+            return plate_render();
+        } catch (const std::exception &e) {
+            return {503, {{"error", "ui_unavailable"}, {"detail", e.what()}}};
+        }
+    }
+
+    if (req.method == "POST" && path == "/api/project/save") {
+        try {
+            return save_project(req.body);
+        } catch (const std::exception &e) {
+            return {503, {{"error", "ui_unavailable"}, {"detail", e.what()}}};
+        }
+    }
+
+    if (req.method == "POST" && path == "/api/export/gcode") {
+        try {
+            return export_gcode_to_path(req.body);
+        } catch (const std::exception &e) {
+            return {503, {{"error", "ui_unavailable"}, {"detail", e.what()}}};
+        }
+    }
+
+    if (req.method == "GET" && path == "/api/config/diff") {
+        try {
+            auto body = config_diff_json();
+            if (body.contains("error"))
+                return {400, body};
+            return {200, body};
+        } catch (const std::exception &e) {
+            return {503, {{"error", "ui_unavailable"}, {"detail", e.what()}}};
+        }
     }
 
     return {404, {{"error", "not_found"}, {"path", path}}};
