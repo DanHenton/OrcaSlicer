@@ -21,10 +21,11 @@ Response slice_cancel();
 
 Response get_gcode();
 
-// P1 HITL: plate PNG, project 3MF save, gcode file export.
+// P1 HITL: plate PNG, project 3MF save, gcode file export, fresh empty project.
 Response plate_render();
 Response save_project(const std::string &body);
 Response export_gcode_to_path(const std::string &body);
+Response new_project(const std::string &body);
 
 }}} // namespace Slic3r::GUI::PrintingAPI
 
