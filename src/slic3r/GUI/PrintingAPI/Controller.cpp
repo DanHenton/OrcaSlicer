@@ -1,8 +1,11 @@
 #include "Controller.hpp"
 
 #include "ConfigAccess.hpp"
+#include "PlaterAccess.hpp"
 
+#include <cctype>
 #include <sstream>
+#include <string>
 #include <vector>
 
 namespace Slic3r { namespace GUI { namespace PrintingAPI {
@@ -24,15 +27,30 @@ std::string query(const std::string &target)
 std::vector<std::string> split_keys(const std::string &qs)
 {
     std::vector<std::string> out;
-    // keys=a,b
-    auto pos = qs.find("keys=");
+    auto                     pos = qs.find("keys=");
     if (pos == std::string::npos)
         return out;
     auto val = qs.substr(pos + 5);
     auto amp = val.find('&');
     if (amp != std::string::npos)
         val.resize(amp);
-    std::stringstream ss(val);
+    // Percent-decode commas so keys=a%2Cb works like MaxEllis.
+    std::string decoded;
+    decoded.reserve(val.size());
+    auto hex = [](char c) {
+        return c <= '9' ? c - '0' : (std::tolower(static_cast<unsigned char>(c)) - 'a' + 10);
+    };
+    for (size_t i = 0; i < val.size(); ++i) {
+        if (val[i] == '%' && i + 2 < val.size() &&
+            std::isxdigit(static_cast<unsigned char>(val[i + 1])) &&
+            std::isxdigit(static_cast<unsigned char>(val[i + 2]))) {
+            decoded.push_back(static_cast<char>(hex(val[i + 1]) * 16 + hex(val[i + 2])));
+            i += 2;
+        } else {
+            decoded.push_back(val[i]);
+        }
+    }
+    std::stringstream ss(decoded);
     std::string       item;
     while (std::getline(ss, item, ',')) {
         if (!item.empty())
@@ -48,16 +66,23 @@ Response Controller::handle(const Request &req)
     const std::string path = path_only(req.target);
 
     if (req.method == "GET" && path == "/api/status") {
-        return {200, {{"ready", true},
-                      {"plate", nlohmann::json::object()},
-                      {"slice", {{"state", "idle"}}},
-                      {"presets", nlohmann::json::object()},
-                      {"_note", "PrintingAPI skeleton"}}};
+        try {
+            return {200, status_json()};
+        } catch (const std::exception &e) {
+            return {503, {{"error", "ui_unavailable"}, {"detail", e.what()}}};
+        }
     }
 
     if (req.method == "GET" && path == "/api/config") {
         auto keys = split_keys(query(req.target));
-        return {200, get_config_json(keys)};
+        try {
+            auto body = get_config_json(keys);
+            if (body.contains("error"))
+                return {400, body};
+            return {200, body};
+        } catch (const std::exception &e) {
+            return {503, {{"error", "ui_unavailable"}, {"detail", e.what()}}};
+        }
     }
 
     if (req.method == "PUT" && path == "/api/config") {
@@ -67,16 +92,42 @@ Response Controller::handle(const Request &req)
         } catch (const nlohmann::json::parse_error &) {
             return {400, {{"error", "invalid_json"}}};
         }
-        auto result = put_config_json(body);
-        if (result.contains("error"))
-            return {400, result};
-        return {200, result};
+        try {
+            auto result = put_config_json(body);
+            if (result.contains("error"))
+                return {400, result};
+            return {200, result};
+        } catch (const std::exception &e) {
+            return {503, {{"error", "ui_unavailable"}, {"detail", e.what()}}};
+        }
     }
 
-    // P0/P1 route stubs — full Plater wiring in later commits.
-    if (path == "/api/model" || path == "/api/slice" || path == "/api/slice/cancel" || path == "/api/gcode" ||
-        path == "/api/presets" || path == "/api/plate/render" || path == "/api/project/save" ||
-        path == "/api/export/gcode" || path == "/api/config/diff") {
+    if (path == "/api/presets") {
+        if (req.method == "GET")
+            return list_presets(query(req.target));
+        if (req.method == "POST")
+            return select_preset(req.body);
+    }
+
+    if (req.method == "POST" && path == "/api/model")
+        return load_model(req.body);
+
+    if (path == "/api/slice") {
+        if (req.method == "POST")
+            return slice_start(req.body);
+        if (req.method == "GET")
+            return slice_status();
+    }
+
+    if (req.method == "POST" && path == "/api/slice/cancel")
+        return slice_cancel();
+
+    if (req.method == "GET" && path == "/api/gcode")
+        return get_gcode();
+
+    // P1 routes — still stubs.
+    if (path == "/api/plate/render" || path == "/api/project/save" || path == "/api/export/gcode" ||
+        path == "/api/config/diff") {
         return {501, {{"error", "not_implemented"}, {"path", path}}};
     }
 

@@ -73,6 +73,10 @@
 #include "NetworkPluginDialog.hpp"
 #include "DownloadProgressDialog.hpp"
 
+#include <boost/uuid/uuid.hpp>
+#include <boost/uuid/uuid_generators.hpp>
+#include <boost/uuid/uuid_io.hpp>
+
 #ifdef __WINDOWS__
 #ifdef _MSW_DARK_MODE
 #include "dark_mode.hpp"
@@ -2361,6 +2365,49 @@ void PreferencesDialog::create_items()
                                                           "and the same per layer and per object."),
                                                        "export_statistics");
     g_sizer->Add(item_export_statistics);
+
+    //// DEVELOPER > PrintingAPI (agent localhost HTTP; does not change Orca branding)
+    // Bind address stays AppConfig-only (default 127.0.0.1); port/enable/token are editable here.
+    g_sizer->Add(create_item_title(_L("Printing API")), 1, wxEXPAND);
+    g_sizer->Add(create_item_checkbox(
+        _L("Enable Printing API"),
+        _L("Listen for localhost HTTP requests from Cursor / print-repo MCP (unversioned /api paths). Default bind is 127.0.0.1 only."),
+        "printing_api_enabled"));
+    g_sizer->Add(create_item_input(
+        _L("Printing API port"),
+        "",
+        _L("TCP port for Printing API (default 13130)"),
+        "printing_api_port",
+        [](wxString) {}));
+    {
+        // create_item_input applies a digits-only validator; show the UUID token read-only instead.
+        const wxString token_tip = _L("Required X-Api-Token header value. Regenerating disconnects existing clients.");
+        wxBoxSizer *token_sizer = create_item_label(_L("Printing API token"), token_tip);
+        auto *token_text = new wxStaticText(m_parent, wxID_ANY,
+            wxString::FromUTF8(app_config->get("printing_api_token")),
+            wxDefaultPosition, wxSize(FromDIP(280), -1), wxST_ELLIPSIZE_END);
+        token_text->SetForegroundColour(DESIGN_GRAY600_COLOR);
+        token_text->SetFont(::Label::Body_14);
+        token_text->SetToolTip(wxString::FromUTF8(app_config->get("printing_api_token")));
+        token_sizer->Add(token_text, 0, wxALIGN_CENTER_VERTICAL);
+        g_sizer->Add(token_sizer);
+        g_sizer->Add(create_item_button(
+            _L("Regenerate Printing API token"),
+            _L("Regenerate"),
+            "",
+            _L("Create a new API token and restart the Printing API server."),
+            [token_text]() {
+                boost::uuids::uuid uuid = boost::uuids::random_generator()();
+                const std::string token = to_string(uuid);
+                GUI::wxGetApp().app_config->set("printing_api_token", token);
+                GUI::wxGetApp().app_config->save();
+                const wxString token_wx = wxString::FromUTF8(token);
+                token_text->SetLabel(token_wx);
+                token_text->SetToolTip(token_wx);
+                GUI::wxGetApp().stop_printing_api();
+                GUI::wxGetApp().start_printing_api();
+            }));
+    }
 
     //// DEVELOPER > Experimental Features
     g_sizer->Add(create_item_title(_L("Experimental Features")), 1, wxEXPAND);

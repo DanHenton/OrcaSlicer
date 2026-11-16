@@ -289,6 +289,9 @@ set(SLIC3R_GUI_SOURCES
     GUI/PrintingAPI/GuiGate.hpp
     GUI/PrintingAPI/ConfigAccess.cpp
     GUI/PrintingAPI/ConfigAccess.hpp
+    GUI/PrintingAPI/PlaterAccess.cpp
+    GUI/PrintingAPI/PlaterAccess.hpp
+
     GUI/I18N.cpp
     GUI/I18N.hpp
     GUI/DragDropPanel.cpp

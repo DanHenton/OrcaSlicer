@@ -1,0 +1,22 @@
+# CMake 4.x rejects source_group(TREE include/boost/locale) when locale.hpp
+# (sibling of that directory) is in the file list. Upstream Boost fixed this;
+# apply the same REMOVE_ITEM for Boost 1.84.
+set(_locale_cmake "${CMAKE_CURRENT_SOURCE_DIR}/libs/locale/CMakeLists.txt")
+if(NOT EXISTS "${_locale_cmake}")
+  message(FATAL_ERROR "Boost locale CMakeLists not found: ${_locale_cmake}")
+endif()
+file(READ "${_locale_cmake}" _contents)
+set(_needle "list(REMOVE_ITEM sources_inc \"include/boost/locale.hpp\")")
+if(_contents MATCHES "list\\(REMOVE_ITEM sources_inc \"include/boost/locale.hpp\"\\)")
+  message(STATUS "Boost locale CMake 4 source_group fix already present")
+else()
+  set(_old "list(FILTER sources_inc EXCLUDE REGEX \"^src/\")\nsource_group(TREE")
+  set(_new "list(FILTER sources_inc EXCLUDE REGEX \"^src/\")\nlist(REMOVE_ITEM sources_inc \"include/boost/locale.hpp\")\nlist(REMOVE_ITEM sources_inc \"\${CMAKE_CURRENT_SOURCE_DIR}/include/boost/locale.hpp\")\nsource_group(TREE")
+  string(REPLACE "${_old}" "${_new}" _contents "${_contents}")
+  if(_contents MATCHES "list\\(REMOVE_ITEM sources_inc \"include/boost/locale.hpp\"\\)")
+    file(WRITE "${_locale_cmake}" "${_contents}")
+    message(STATUS "Applied Boost locale CMake 4 source_group fix")
+  else()
+    message(FATAL_ERROR "Failed to apply Boost locale CMake 4 source_group fix")
+  endif()
+endif()

@@ -117,6 +117,7 @@ class HttpServer;
 class ImGuiWrapper;
 class OpenGLManager;
 class UpgradeNetworkJob;
+namespace PrintingAPI { class Server; }
 
 typedef std::function<void(int status, int percent, bool& cancel)> InstallProgressFn;
 
@@ -383,6 +384,7 @@ private:
     bool             m_show_error_msgdlg{false};
     wxString         m_info_dialog_content;
     std::unique_ptr<HttpServer> m_http_server;
+    std::unique_ptr<PrintingAPI::Server> m_printing_api;
     bool             m_show_gcode_window{true};
     boost::thread    m_check_network_thread;
 public:
@@ -660,6 +662,10 @@ public:
     void            start_http_server(const std::string& provider = ORCA_CLOUD_PROVIDER);
     void            start_http_server(int port, const std::string& provider = ORCA_CLOUD_PROVIDER);
     void            stop_http_server();
+
+    // PrintingAPI localhost control surface (Developer prefs: enable / port / token).
+    void            start_printing_api();
+    void            stop_printing_api();
 
     void            on_show_check_privacy_dlg(int online_login = 0, const std::string& provider = ORCA_CLOUD_PROVIDER);
     void            show_check_privacy_dlg(wxCommandEvent& evt);

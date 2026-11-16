@@ -1,0 +1,402 @@
+#include "PlaterAccess.hpp"
+
+#include "GuiGate.hpp"
+
+#include "slic3r/GUI/BackgroundSlicingProcess.hpp"
+#include "slic3r/GUI/GUI_App.hpp"
+#include "slic3r/GUI/PartPlate.hpp"
+#include "slic3r/GUI/Plater.hpp"
+#include "slic3r/GUI/Tab.hpp"
+
+#include "libslic3r/Format/ProjectStrategy.hpp"
+#include "libslic3r/GCode/GCodeProcessor.hpp"
+#include "libslic3r/Model.hpp"
+#include "libslic3r/PresetBundle.hpp"
+
+#include <boost/algorithm/string.hpp>
+#include <boost/filesystem.hpp>
+#include <boost/nowide/fstream.hpp>
+
+#include <mutex>
+#include <sstream>
+#include <vector>
+
+namespace Slic3r { namespace GUI { namespace PrintingAPI {
+
+namespace {
+
+struct SliceTracker
+{
+    std::mutex  mutex;
+    std::string state{"idle"}; // idle | running | done | error | cancelled
+    std::string error;
+    double      progress{0.0};
+};
+
+SliceTracker &tracker()
+{
+    static SliceTracker t;
+    return t;
+}
+
+void set_tracker(const std::string &state, double progress = 0.0, const std::string &error = {})
+{
+    std::lock_guard<std::mutex> lock(tracker().mutex);
+    tracker().state    = state;
+    tracker().progress = progress;
+    tracker().error    = error;
+}
+
+std::string tracker_state()
+{
+    std::lock_guard<std::mutex> lock(tracker().mutex);
+    return tracker().state;
+}
+
+bool ends_with_ci(std::string s, const std::string &suf)
+{
+    boost::algorithm::to_lower(s);
+    return s.size() >= suf.size() && s.compare(s.size() - suf.size(), suf.size(), suf) == 0;
+}
+
+std::string query_param(const std::string &qs, const std::string &key)
+{
+    const std::string needle = key + "=";
+    auto              pos    = qs.find(needle);
+    if (pos == std::string::npos)
+        return {};
+    auto val = qs.substr(pos + needle.size());
+    auto amp = val.find('&');
+    if (amp != std::string::npos)
+        val.resize(amp);
+    return val;
+}
+
+PresetCollection *collection_for_type(PresetBundle *bundle, const std::string &type)
+{
+    if (type == "machine")
+        return &bundle->printers;
+    if (type == "filament")
+        return &bundle->filaments;
+    if (type == "process")
+        return &bundle->prints;
+    return nullptr;
+}
+
+Preset::Type preset_type_for(const std::string &type)
+{
+    if (type == "machine")
+        return Preset::TYPE_PRINTER;
+    if (type == "filament")
+        return Preset::TYPE_FILAMENT;
+    return Preset::TYPE_PRINT;
+}
+
+nlohmann::json refresh_slice_from_plater()
+{
+    Plater *plater = wxGetApp().plater();
+    if (plater == nullptr)
+        return {{"state", "idle"}, {"mode", "complete"}};
+
+    const bool slicing = plater->is_background_process_slicing();
+    PartPlate *plate   = plater->get_partplate_list().get_curr_plate();
+    const bool valid   = plate && plate->is_slice_result_valid();
+
+    std::string st = tracker_state();
+    if (slicing) {
+        set_tracker("running", 50.0);
+        st = "running";
+    } else if (st == "running") {
+        if (valid) {
+            set_tracker("done", 100.0);
+            st = "done";
+        } else {
+            set_tracker("error", -1.0, "slice_not_started");
+            st = "error";
+        }
+    } else if (st == "idle" && valid) {
+        // Slice completed outside the API (GUI Slice button).
+        set_tracker("done", 100.0);
+        st = "done";
+    }
+
+    nlohmann::json body = {{"state", st}, {"mode", "complete"}};
+    {
+        std::lock_guard<std::mutex> lock(tracker().mutex);
+        if (tracker().progress >= 0)
+            body["progress"] = tracker().progress;
+        if (!tracker().error.empty())
+            body["error"] = tracker().error;
+    }
+    if (st == "done" && plate) {
+        body["stats"] = {{"slice_result_valid", true}};
+        if (auto *res = plate->get_slice_result(); res && !res->filename.empty())
+            body["stats"]["gcode_path"] = res->filename;
+    }
+    return body;
+}
+
+} // namespace
+
+nlohmann::json status_json()
+{
+    return GuiGate::run<nlohmann::json>([]() {
+        nlohmann::json out;
+        Plater        *plater = wxGetApp().plater();
+        PresetBundle  *bundle = wxGetApp().preset_bundle;
+        const bool     ready  = plater != nullptr && bundle != nullptr && wxGetApp().initialized();
+        out["ready"]          = ready;
+
+        nlohmann::json plate = nlohmann::json::object();
+        nlohmann::json objects = nlohmann::json::array();
+        if (plater) {
+            for (const ModelObject *mo : plater->model().objects) {
+                auto sz = mo->bounding_box_exact().size();
+                objects.push_back({{"name", mo->name}, {"size_mm", {sz.x(), sz.y(), sz.z()}}});
+            }
+            PartPlateList &plates = plater->get_partplate_list();
+            PartPlate     *curr   = plates.get_curr_plate();
+            plate["object_count"] = objects.size();
+            plate["objects"]      = objects;
+            plate["plate_count"]  = plates.get_plate_count();
+            plate["current"]      = plates.get_curr_plate_index();
+            plate["slice_result_valid"] = curr && curr->is_slice_result_valid();
+        }
+        out["plate"] = plate;
+
+        nlohmann::json presets = nlohmann::json::object();
+        if (bundle) {
+            presets["machine"]  = bundle->printers.get_selected_preset_name();
+            presets["filament"] = bundle->filaments.get_selected_preset_name();
+            presets["process"]  = bundle->prints.get_selected_preset_name();
+        }
+        out["presets"] = presets;
+
+        // Keep slice summary aligned with GET /api/slice.
+        out["slice"] = refresh_slice_from_plater();
+        return out;
+    });
+}
+
+Response load_model(const std::string &body)
+{
+    nlohmann::json in;
+    try {
+        in = nlohmann::json::parse(body.empty() ? "{}" : body);
+    } catch (const nlohmann::json::parse_error &) {
+        return {400, {{"error", "invalid_json"}}};
+    }
+    if (!in.is_object() || !in.contains("path") || !in["path"].is_string())
+        return {400, {{"error", "missing_path"}}};
+    const std::string path = in["path"].get<std::string>();
+
+    if (!(ends_with_ci(path, ".stl") || ends_with_ci(path, ".obj") || ends_with_ci(path, ".3mf") ||
+          ends_with_ci(path, ".step") || ends_with_ci(path, ".stp")))
+        return {400, {{"error", "unsupported_format"}}};
+
+    nlohmann::json result = GuiGate::run<nlohmann::json>([path]() {
+        if (!boost::filesystem::exists(path))
+            return nlohmann::json{{"error", "file_not_found"}, {"path", path}};
+        Plater *plater = wxGetApp().plater();
+        if (plater == nullptr)
+            return nlohmann::json{{"error", "plater_unavailable"}};
+
+        Plater::TakeSnapshot snapshot(plater, "PrintingAPI Import Object");
+        std::vector<size_t>  idxs =
+            plater->load_files(std::vector<boost::filesystem::path>{boost::filesystem::path(path)},
+                               LoadStrategy::LoadModel);
+        if (idxs.empty())
+            return nlohmann::json{{"error", "load_failed"}, {"path", path}};
+
+        set_tracker("idle");
+        nlohmann::json objects = nlohmann::json::array();
+        for (size_t i : idxs) {
+            const ModelObject *mo = plater->model().objects[i];
+            auto               sz = mo->bounding_box_exact().size();
+            objects.push_back({{"index", i}, {"name", mo->name}, {"size_mm", {sz.x(), sz.y(), sz.z()}}});
+        }
+        return nlohmann::json{{"loaded", path}, {"objects", objects}};
+    },
+                                                         /*timeout_s=*/120);
+
+    if (result.contains("error")) {
+        const std::string err = result["error"].get<std::string>();
+        if (err == "file_not_found")
+            return {404, result};
+        return {400, result};
+    }
+    return {200, result};
+}
+
+Response list_presets(const std::string &query)
+{
+    std::string type = query_param(query, "type");
+    if (type.empty())
+        type = "filament";
+    if (type != "machine" && type != "filament" && type != "process")
+        return {400, {{"error", "invalid_type"}}};
+
+    nlohmann::json result = GuiGate::run<nlohmann::json>([type]() {
+        PresetBundle *bundle = wxGetApp().preset_bundle;
+        if (bundle == nullptr)
+            return nlohmann::json{{"error", "bundle_unavailable"}};
+        PresetCollection *coll = collection_for_type(bundle, type);
+        nlohmann::json    names = nlohmann::json::array();
+        for (const Preset &p : coll->get_presets()) {
+            if (p.is_visible)
+                names.push_back(p.name);
+        }
+        return nlohmann::json{{"type", type}, {"names", names}};
+    });
+    if (result.contains("error"))
+        return {400, result};
+    return {200, result};
+}
+
+Response select_preset(const std::string &body)
+{
+    nlohmann::json in;
+    try {
+        in = nlohmann::json::parse(body.empty() ? "{}" : body);
+    } catch (const nlohmann::json::parse_error &) {
+        return {400, {{"error", "invalid_json"}}};
+    }
+    if (!in.is_object() || !in.contains("type") || !in.contains("name") || !in["type"].is_string() ||
+        !in["name"].is_string())
+        return {400, {{"error", "missing_type_or_name"}}};
+
+    const std::string type = in["type"].get<std::string>();
+    const std::string name = in["name"].get<std::string>();
+    if (type != "machine" && type != "filament" && type != "process")
+        return {400, {{"error", "invalid_type"}}};
+
+    nlohmann::json result = GuiGate::run<nlohmann::json>([type, name]() {
+        PresetBundle *bundle = wxGetApp().preset_bundle;
+        if (bundle == nullptr)
+            return nlohmann::json{{"error", "bundle_unavailable"}};
+        PresetCollection *coll = collection_for_type(bundle, type);
+        if (coll->find_preset(name) == nullptr)
+            return nlohmann::json{{"error", "unknown_preset"}, {"type", type}, {"name", name}};
+
+        Tab *tab = wxGetApp().get_tab(preset_type_for(type));
+        if (tab == nullptr)
+            return nlohmann::json{{"error", "tab_unavailable"}};
+        const bool ok = tab->select_preset(name, false, "", /*force_select=*/true, /*force_no_transfer=*/true);
+        if (!ok)
+            return nlohmann::json{{"error", "select_failed"}, {"type", type}, {"name", name}};
+
+        set_tracker("idle");
+        return nlohmann::json{{"selected",
+                               {{"machine", bundle->printers.get_selected_preset_name()},
+                                {"filament", bundle->filaments.get_selected_preset_name()},
+                                {"process", bundle->prints.get_selected_preset_name()}}}};
+    });
+    if (result.contains("error"))
+        return {400, result};
+    return {200, result};
+}
+
+Response slice_start(const std::string & /*body*/)
+{
+    nlohmann::json result = GuiGate::run<nlohmann::json>([]() {
+        Plater *plater = wxGetApp().plater();
+        if (plater == nullptr)
+            return nlohmann::json{{"error", "plater_unavailable"}};
+        if (tracker_state() == "running" || plater->is_background_process_slicing())
+            return nlohmann::json{{"error", "already_slicing"}};
+        if (plater->model().objects.empty())
+            return nlohmann::json{{"error", "nothing_to_slice"}};
+
+        plater->update(false, /*force_background_processing_update=*/true);
+        PartPlate *plate = plater->get_partplate_list().get_curr_plate();
+        if (plate && plate->is_slice_result_valid()) {
+            set_tracker("done", 100.0);
+            return nlohmann::json{{"started", false}, {"already_valid", true}, {"mode", "complete"}, {"state", "done"}};
+        }
+
+        set_tracker("running", 0.0);
+        plater->reslice();
+        if (!plater->is_background_process_slicing()) {
+            if (plate && plate->is_slice_result_valid()) {
+                set_tracker("done", 100.0);
+                return nlohmann::json{
+                    {"started", false}, {"already_valid", true}, {"mode", "complete"}, {"state", "done"}};
+            }
+            set_tracker("error", -1.0, "slice_not_started");
+            return nlohmann::json{{"error", "slice_not_started"}};
+        }
+        return nlohmann::json{{"started", true}, {"mode", "complete"}, {"state", "running"}};
+    });
+
+    if (result.contains("error")) {
+        if (result["error"] == "already_slicing")
+            return {409, result};
+        return {400, result};
+    }
+    if (result.value("already_valid", false))
+        return {200, result};
+    return {202, result};
+}
+
+Response slice_status()
+{
+    try {
+        nlohmann::json body = GuiGate::run<nlohmann::json>([]() { return refresh_slice_from_plater(); });
+        return {200, body};
+    } catch (const std::exception &e) {
+        // Polling must stay light: on UI timeout, return last tracker state.
+        std::lock_guard<std::mutex> lock(tracker().mutex);
+        return {200,
+                {{"state", tracker().state},
+                 {"mode", "complete"},
+                 {"progress", tracker().progress},
+                 {"error", std::string(e.what())}}};
+    }
+}
+
+Response slice_cancel()
+{
+    nlohmann::json result = GuiGate::run<nlohmann::json>([]() {
+        Plater *plater = wxGetApp().plater();
+        const bool was_running =
+            tracker_state() == "running" || (plater && plater->is_background_process_slicing());
+        if (plater)
+            plater->background_process().stop();
+        if (was_running)
+            set_tracker("cancelled", -1.0, "cancelled");
+        return nlohmann::json{{"cancelled", was_running}, {"state", tracker_state()}};
+    });
+    return {200, result};
+}
+
+Response get_gcode()
+{
+    nlohmann::json meta = GuiGate::run<nlohmann::json>([]() {
+        Plater *plater = wxGetApp().plater();
+        if (plater == nullptr)
+            return nlohmann::json{{"error", "plater_unavailable"}};
+        PartPlate *plate = plater->get_partplate_list().get_curr_plate();
+        if (!plate || !plate->is_slice_result_valid())
+            return nlohmann::json{{"error", "no_slice"}};
+        GCodeProcessorResult *res = plate->get_slice_result();
+        if (res == nullptr || res->filename.empty())
+            return nlohmann::json{{"error", "no_slice"}};
+        return nlohmann::json{{"path", res->filename}};
+    });
+    if (meta.contains("error"))
+        return {409, meta};
+
+    const std::string path = meta["path"].get<std::string>();
+    boost::nowide::ifstream f(path, std::ios::binary);
+    if (!f)
+        return {500, {{"error", "gcode_file_missing"}, {"path", path}}};
+    std::ostringstream ss;
+    ss << f.rdbuf();
+    Response r;
+    r.status           = 200;
+    r.raw_body         = ss.str();
+    r.raw_content_type = "text/plain; charset=utf-8";
+    return r;
+}
+
+}}} // namespace Slic3r::GUI::PrintingAPI

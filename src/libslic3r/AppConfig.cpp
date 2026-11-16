@@ -477,6 +477,18 @@ void AppConfig::set_defaults()
         set("slicer_uuid", to_string(uuid));
     }
 
+    // PrintingAPI (localhost agent control surface)
+    if (get("printing_api_enabled").empty())
+        set_bool("printing_api_enabled", false);
+    if (get("printing_api_bind").empty())
+        set("printing_api_bind", "127.0.0.1");
+    if (get("printing_api_port").empty())
+        set("printing_api_port", "13130");
+    if (get("printing_api_token").empty()) {
+        boost::uuids::uuid uuid = boost::uuids::random_generator()();
+        set("printing_api_token", to_string(uuid));
+    }
+
     // Orca
     if (get("stealth_mode").empty()) {
         set_bool("stealth_mode", false);
