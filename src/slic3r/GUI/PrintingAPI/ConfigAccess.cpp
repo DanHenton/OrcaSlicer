@@ -11,11 +11,12 @@
 #include "libslic3r/PrintConfig.hpp"
 
 #include <array>
+#include <mutex>
 #include <set>
 #include <sstream>
 #include <stdexcept>
-#include <vector>
 #include <string>
+#include <vector>
 
 namespace Slic3r { namespace GUI { namespace PrintingAPI {
 
@@ -46,6 +47,46 @@ const std::vector<std::string> k_curated_keys = {
     "nozzle_temperature",
     "bed_temperature",
 };
+
+struct DiffBaseline
+{
+    std::mutex            mutex;
+    nlohmann::json        values{nlohmann::json::object()};
+    bool                  captured{false};
+    std::set<std::string> watched; // curated + any keys successfully put this session
+};
+
+DiffBaseline &diff_baseline()
+{
+    static DiffBaseline b;
+    return b;
+}
+
+void capture_baseline_unlocked(const nlohmann::json &snapshot)
+{
+    DiffBaseline &b = diff_baseline();
+    if (b.captured)
+        return;
+    b.values   = snapshot;
+    b.captured = true;
+    for (auto it = snapshot.begin(); it != snapshot.end(); ++it)
+        b.watched.insert(it.key());
+}
+
+bool ensure_baseline_captured()
+{
+    {
+        std::lock_guard<std::mutex> lock(diff_baseline().mutex);
+        if (diff_baseline().captured)
+            return true;
+    }
+    nlohmann::json snap = get_config_json({});
+    if (snap.contains("error"))
+        return false;
+    std::lock_guard<std::mutex> lock(diff_baseline().mutex);
+    capture_baseline_unlocked(snap);
+    return true;
+}
 
 bool ends_with(const std::string &s, const std::string &suf)
 {
@@ -145,7 +186,11 @@ nlohmann::json get_config_json(const std::vector<std::string> &keys)
 
 nlohmann::json put_config_json(const nlohmann::json &body)
 {
-    return GuiGate::run<nlohmann::json>([body]() {
+    // Freeze session baseline before the first agent mutation so /api/config/diff
+    // reports before/after vs the pre-HITL state (OpenAPI: last baseline).
+    ensure_baseline_captured();
+
+    nlohmann::json result = GuiGate::run<nlohmann::json>([body]() {
         if (!body.is_object())
             return nlohmann::json{{"error", "invalid_body"}};
 
@@ -221,6 +266,41 @@ nlohmann::json put_config_json(const nlohmann::json &body)
             out["errors"] = errors;
         return out;
     });
+
+    if (result.contains("applied") && result["applied"].is_object()) {
+        std::lock_guard<std::mutex> lock(diff_baseline().mutex);
+        for (auto it = result["applied"].begin(); it != result["applied"].end(); ++it)
+            diff_baseline().watched.insert(it.key());
+    }
+    return result;
+}
+
+nlohmann::json config_diff_json()
+{
+    if (!ensure_baseline_captured())
+        return get_config_json({}); // surfaces bundle_unavailable etc.
+
+    nlohmann::json        baseline;
+    std::vector<std::string> keys;
+    {
+        std::lock_guard<std::mutex> lock(diff_baseline().mutex);
+        baseline = diff_baseline().values;
+        keys.assign(diff_baseline().watched.begin(), diff_baseline().watched.end());
+    }
+    if (keys.empty())
+        keys = k_curated_keys;
+
+    nlohmann::json current = get_config_json(keys);
+    if (current.contains("error"))
+        return current;
+
+    nlohmann::json changed = nlohmann::json::object();
+    for (auto it = current.begin(); it != current.end(); ++it) {
+        const auto &key = it.key();
+        if (!baseline.contains(key) || baseline[key] != it.value())
+            changed[key] = it.value();
+    }
+    return {{"changed", changed}, {"baseline", baseline}};
 }
 
 }}} // namespace Slic3r::GUI::PrintingAPI

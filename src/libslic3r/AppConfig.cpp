@@ -482,8 +482,9 @@ void AppConfig::set_defaults()
         set_bool("printing_api_enabled", false);
     if (get("printing_api_bind").empty())
         set("printing_api_bind", "127.0.0.1");
+    // 13131 avoids clash with stock orcaslicer_mcp_plugin default (13130).
     if (get("printing_api_port").empty())
-        set("printing_api_port", "13130");
+        set("printing_api_port", "13131");
     if (get("printing_api_token").empty()) {
         boost::uuids::uuid uuid = boost::uuids::random_generator()();
         set("printing_api_token", to_string(uuid));

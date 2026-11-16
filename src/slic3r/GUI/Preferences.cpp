@@ -2376,7 +2376,7 @@ void PreferencesDialog::create_items()
     g_sizer->Add(create_item_input(
         _L("Printing API port"),
         "",
-        _L("TCP port for Printing API (default 13130)"),
+        _L("TCP port for Printing API (default 13131; stock orcaslicer MCP plugin uses 13130)"),
         "printing_api_port",
         [](wxString) {}));
     {

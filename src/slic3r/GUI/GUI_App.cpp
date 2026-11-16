@@ -8472,10 +8472,10 @@ void GUI_App::start_printing_api()
     try {
         cfg.port = std::stoi(app_config->get("printing_api_port"));
     } catch (...) {
-        cfg.port = 13130;
+        cfg.port = 13131;
     }
     if (cfg.port <= 0 || cfg.port > 65535)
-        cfg.port = 13130;
+        cfg.port = 13131;
 
     try {
         m_printing_api->start(cfg);

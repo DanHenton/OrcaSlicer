@@ -3,6 +3,8 @@
 #include "GuiGate.hpp"
 
 #include "slic3r/GUI/BackgroundSlicingProcess.hpp"
+#include "slic3r/GUI/Camera.hpp"
+#include "slic3r/GUI/GLCanvas3D.hpp"
 #include "slic3r/GUI/GUI_App.hpp"
 #include "slic3r/GUI/PartPlate.hpp"
 #include "slic3r/GUI/Plater.hpp"
@@ -10,8 +12,12 @@
 
 #include "libslic3r/Format/ProjectStrategy.hpp"
 #include "libslic3r/GCode/GCodeProcessor.hpp"
+#include "libslic3r/GCode/ThumbnailData.hpp"
+#include "libslic3r/GCode/Thumbnails.hpp"
 #include "libslic3r/Model.hpp"
 #include "libslic3r/PresetBundle.hpp"
+#include "libslic3r/PrintConfig.hpp"
+#include "libslic3r/Utils.hpp"
 
 #include <boost/algorithm/string.hpp>
 #include <boost/filesystem.hpp>
@@ -19,6 +25,8 @@
 
 #include <mutex>
 #include <sstream>
+#include <string>
+#include <utility>
 #include <vector>
 
 namespace Slic3r { namespace GUI { namespace PrintingAPI {
@@ -397,6 +405,149 @@ Response get_gcode()
     r.raw_body         = ss.str();
     r.raw_content_type = "text/plain; charset=utf-8";
     return r;
+}
+
+Response plate_render()
+{
+    struct Outcome
+    {
+        std::string error;
+        std::string png;
+    };
+
+    Outcome outcome = GuiGate::run<Outcome>(
+        []() {
+            Outcome out;
+            Plater *plater = wxGetApp().plater();
+            if (plater == nullptr) {
+                out.error = "plater_unavailable";
+                return out;
+            }
+            GLCanvas3D *canvas = plater->get_view3D_canvas3D();
+            if (canvas == nullptr) {
+                out.error = "canvas_unavailable";
+                return out;
+            }
+
+            PartPlateList &plates = plater->get_partplate_list();
+            const int      idx    = plates.get_curr_plate_index();
+            PartPlate     *plate  = plates.get_curr_plate();
+            if (plate == nullptr) {
+                out.error = "plate_unavailable";
+                return out;
+            }
+
+            plater->update_plate_thumbnails(idx, /*force_update=*/true);
+            if (!plate->thumbnail_data.is_valid()) {
+                ThumbnailsParams params{{}, false, true, true, true, idx};
+                canvas->render_thumbnail(plate->thumbnail_data, PartPlate::plate_thumbnail_width,
+                                         PartPlate::plate_thumbnail_height, params, Camera::EType::Ortho);
+            }
+            if (!plate->thumbnail_data.is_valid()) {
+                out.error = "render_failed";
+                return out;
+            }
+
+            auto compressed =
+                GCodeThumbnails::compress_thumbnail(plate->thumbnail_data, GCodeThumbnailsFormat::PNG);
+            if (!compressed || compressed->data == nullptr || compressed->size == 0) {
+                out.error = "png_encode_failed";
+                return out;
+            }
+            out.png.assign(static_cast<const char *>(compressed->data), compressed->size);
+            return out;
+        },
+        /*timeout_s=*/120);
+
+    if (!outcome.error.empty())
+        return {500, {{"error", outcome.error}}};
+
+    Response r;
+    r.status           = 200;
+    r.raw_body         = std::move(outcome.png);
+    r.raw_content_type = "image/png";
+    return r;
+}
+
+Response save_project(const std::string &body)
+{
+    nlohmann::json in;
+    try {
+        in = nlohmann::json::parse(body.empty() ? "{}" : body);
+    } catch (const nlohmann::json::parse_error &) {
+        return {400, {{"error", "invalid_json"}}};
+    }
+    if (!in.is_object() || !in.contains("path") || !in["path"].is_string())
+        return {400, {{"error", "missing_path"}}};
+    const std::string path = in["path"].get<std::string>();
+    if (!ends_with_ci(path, ".3mf"))
+        return {400, {{"error", "unsupported_format"}, {"detail", "path must end with .3mf"}}};
+
+    nlohmann::json result = GuiGate::run<nlohmann::json>(
+        [path]() {
+            Plater *plater = wxGetApp().plater();
+            if (plater == nullptr)
+                return nlohmann::json{{"error", "plater_unavailable"}};
+
+            boost::filesystem::path out(path);
+            boost::system::error_code ec;
+            boost::filesystem::create_directories(out.parent_path(), ec);
+
+            // Silence: do not change the live project's filename / dirty UI prompts.
+            const SaveStrategy strategy =
+                SaveStrategy::SplitModel | SaveStrategy::ShareMesh | SaveStrategy::Silence;
+            const int rc = plater->export_3mf(out, strategy);
+            if (rc < 0)
+                return nlohmann::json{{"error", "save_failed"}, {"path", path}, {"code", rc}};
+            if (!boost::filesystem::exists(out) || boost::filesystem::file_size(out) == 0)
+                return nlohmann::json{{"error", "save_empty"}, {"path", path}};
+            return nlohmann::json{{"path", path}, {"bytes", boost::filesystem::file_size(out)}};
+        },
+        /*timeout_s=*/180);
+
+    if (result.contains("error"))
+        return {400, result};
+    return {200, result};
+}
+
+Response export_gcode_to_path(const std::string &body)
+{
+    nlohmann::json in;
+    try {
+        in = nlohmann::json::parse(body.empty() ? "{}" : body);
+    } catch (const nlohmann::json::parse_error &) {
+        return {400, {{"error", "invalid_json"}}};
+    }
+    if (!in.is_object() || !in.contains("path") || !in["path"].is_string())
+        return {400, {{"error", "missing_path"}}};
+    const std::string dest = in["path"].get<std::string>();
+
+    nlohmann::json meta = GuiGate::run<nlohmann::json>([]() {
+        Plater *plater = wxGetApp().plater();
+        if (plater == nullptr)
+            return nlohmann::json{{"error", "plater_unavailable"}};
+        PartPlate *plate = plater->get_partplate_list().get_curr_plate();
+        if (!plate || !plate->is_slice_result_valid())
+            return nlohmann::json{{"error", "no_slice"}};
+        GCodeProcessorResult *res = plate->get_slice_result();
+        if (res == nullptr || res->filename.empty())
+            return nlohmann::json{{"error", "no_slice"}};
+        return nlohmann::json{{"src", res->filename}};
+    });
+    if (meta.contains("error"))
+        return {409, meta};
+
+    const std::string src = meta["src"].get<std::string>();
+    boost::system::error_code ec;
+    boost::filesystem::path   out(dest);
+    boost::filesystem::create_directories(out.parent_path(), ec);
+    std::string       copy_err;
+    CopyFileResult    cfr = copy_file(src, dest, copy_err, false);
+    if (cfr != SUCCESS)
+        return {500, {{"error", "export_failed"}, {"detail", copy_err}, {"path", dest}}};
+    if (!boost::filesystem::exists(out) || boost::filesystem::file_size(out) == 0)
+        return {500, {{"error", "export_empty"}, {"path", dest}}};
+    return {200, {{"path", dest}, {"bytes", boost::filesystem::file_size(out)}, {"src", src}}};
 }
 
 }}} // namespace Slic3r::GUI::PrintingAPI
