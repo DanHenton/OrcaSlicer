@@ -10,6 +10,7 @@
 #include "slic3r/GUI/Plater.hpp"
 #include "slic3r/GUI/Tab.hpp"
 
+#include "libslic3r/Config.hpp"
 #include "libslic3r/Format/ProjectStrategy.hpp"
 #include "libslic3r/GCode/GCodeProcessor.hpp"
 #include "libslic3r/GCode/ThumbnailData.hpp"
@@ -17,7 +18,10 @@
 #include "libslic3r/Model.hpp"
 #include "libslic3r/PresetBundle.hpp"
 #include "libslic3r/PrintConfig.hpp"
+#include "libslic3r/Slicing.hpp"
 #include "libslic3r/Utils.hpp"
+
+#include "slic3r/GUI/GUI_ObjectList.hpp"
 
 #include <boost/algorithm/string.hpp>
 #include <boost/filesystem.hpp>
@@ -532,7 +536,9 @@ Response save_project(const std::string &body)
             boost::system::error_code ec;
             boost::filesystem::create_directories(out.parent_path(), ec);
 
-            // Silence: do not change the live project's filename / dirty UI prompts.
+            // Silence skips export_3mf's own set_project_filename (no dirty prompts).
+            // Still bind live project title + plate label to the path stem so API save
+            // matches File → Save As (previously left window/plate as Untitled).
             const SaveStrategy strategy =
                 SaveStrategy::SplitModel | SaveStrategy::ShareMesh | SaveStrategy::Silence;
             const int rc = plater->export_3mf(out, strategy);
@@ -540,7 +546,18 @@ Response save_project(const std::string &body)
                 return nlohmann::json{{"error", "save_failed"}, {"path", path}, {"code", rc}};
             if (!boost::filesystem::exists(out) || boost::filesystem::file_size(out) == 0)
                 return nlohmann::json{{"error", "save_empty"}, {"path", path}};
-            return nlohmann::json{{"path", path}, {"bytes", boost::filesystem::file_size(out)}};
+
+            const std::string stem = out.stem().string();
+            plater->set_project_filename(wxString::FromUTF8(path.c_str()));
+            if (PartPlate *plate = plater->get_partplate_list().get_curr_plate()) {
+                if (plate->get_plate_name().empty() || plate->get_plate_name() == "Untitled")
+                    plate->set_plate_name(stem);
+            }
+            return nlohmann::json{
+                {"path", path},
+                {"bytes", boost::filesystem::file_size(out)},
+                {"name", stem},
+            };
         },
         /*timeout_s=*/180);
 
@@ -642,6 +659,208 @@ Response new_project(const std::string &body)
             return {409, result};
         return {400, result};
     }
+    return {200, result};
+}
+
+namespace {
+
+int parse_object_index_query(const std::string &qs, bool &ok)
+{
+    ok = true;
+    auto pos = qs.find("object_index=");
+    if (pos == std::string::npos)
+        return 0;
+    auto val = qs.substr(pos + 13);
+    auto amp = val.find('&');
+    if (amp != std::string::npos)
+        val.resize(amp);
+    try {
+        return std::stoi(val);
+    } catch (...) {
+        ok = false;
+        return -1;
+    }
+}
+
+nlohmann::json range_settings_json(const ModelConfig &cfg)
+{
+    nlohmann::json out = nlohmann::json::object();
+    for (const std::string &key : cfg.keys()) {
+        const ConfigOption *opt = cfg.option(key);
+        if (opt == nullptr)
+            continue;
+        if (auto *v = dynamic_cast<const ConfigOptionInt *>(opt))
+            out[key] = v->value;
+        else if (auto *v = dynamic_cast<const ConfigOptionFloat *>(opt))
+            out[key] = v->value;
+        else if (auto *v = dynamic_cast<const ConfigOptionBool *>(opt))
+            out[key] = v->value;
+        else
+            out[key] = opt->serialize();
+    }
+    return out;
+}
+
+DynamicPrintConfig default_height_range_config(const ModelObject &mo)
+{
+    DynamicPrintConfig config;
+    PresetBundle      *bundle = wxGetApp().preset_bundle;
+    coordf_t           layer_height =
+        mo.config.has("layer_height") ? mo.config.opt_float("layer_height") :
+        (bundle ? bundle->prints.get_edited_preset().config.opt_float("layer_height") : 0.2);
+    config.set_key_value("layer_height", new ConfigOptionFloat(layer_height));
+    config.set_key_value("extruder", new ConfigOptionInt(0));
+    return config;
+}
+
+} // namespace
+
+Response get_height_ranges(const std::string &query)
+{
+    bool ok_idx = true;
+    const int object_index = parse_object_index_query(query, ok_idx);
+    if (!ok_idx || object_index < 0)
+        return {400, {{"error", "invalid_object_index"}}};
+
+    nlohmann::json result = GuiGate::run<nlohmann::json>([object_index]() {
+        Plater *plater = wxGetApp().plater();
+        if (plater == nullptr)
+            return nlohmann::json{{"error", "plater_unavailable"}};
+        const Model &model = plater->model();
+        if (static_cast<size_t>(object_index) >= model.objects.size())
+            return nlohmann::json{{"error", "object_index_out_of_range"},
+                                  {"object_count", model.objects.size()}};
+
+        const ModelObject              *mo     = model.objects[object_index];
+        const t_layer_config_ranges    &ranges = mo->layer_config_ranges;
+        nlohmann::json                  arr    = nlohmann::json::array();
+        for (const auto &entry : ranges) {
+            arr.push_back({{"min_z", entry.first.first},
+                           {"max_z", entry.first.second},
+                           {"settings", range_settings_json(entry.second)}});
+        }
+        return nlohmann::json{{"object_index", object_index},
+                             {"name", mo->name},
+                             {"ranges", arr}};
+    });
+
+    if (result.contains("error"))
+        return {400, result};
+    return {200, result};
+}
+
+Response put_height_ranges(const std::string &body)
+{
+    nlohmann::json in;
+    try {
+        in = nlohmann::json::parse(body.empty() ? "{}" : body);
+    } catch (const nlohmann::json::parse_error &) {
+        return {400, {{"error", "invalid_json"}}};
+    }
+    if (!in.is_object())
+        return {400, {{"error", "invalid_body"}}};
+
+    int object_index = 0;
+    if (in.contains("object_index")) {
+        if (!in["object_index"].is_number_integer())
+            return {400, {{"error", "invalid_object_index"}}};
+        object_index = in["object_index"].get<int>();
+        if (object_index < 0)
+            return {400, {{"error", "invalid_object_index"}}};
+    }
+    if (!in.contains("ranges") || !in["ranges"].is_array())
+        return {400, {{"error", "ranges_required"}}};
+
+    nlohmann::json result = GuiGate::run<nlohmann::json>([in, object_index]() {
+        Plater *plater = wxGetApp().plater();
+        if (plater == nullptr)
+            return nlohmann::json{{"error", "plater_unavailable"}};
+        Model &model = plater->model();
+        if (static_cast<size_t>(object_index) >= model.objects.size())
+            return nlohmann::json{{"error", "object_index_out_of_range"},
+                                  {"object_count", model.objects.size()}};
+
+        ModelObject *mo = model.objects[object_index];
+
+        // Validate then replace.
+        t_layer_config_ranges next;
+        for (const auto &item : in["ranges"]) {
+            if (!item.is_object() || !item.contains("min_z") || !item.contains("max_z") ||
+                !item["min_z"].is_number() || !item["max_z"].is_number())
+                return nlohmann::json{{"error", "invalid_range"}};
+            const double min_z = item["min_z"].get<double>();
+            const double max_z = item["max_z"].get<double>();
+            if (!(min_z + EPSILON < max_z))
+                return nlohmann::json{{"error", "invalid_range_bounds"},
+                                      {"min_z", min_z},
+                                      {"max_z", max_z}};
+
+            DynamicPrintConfig cfg = default_height_range_config(*mo);
+            if (item.contains("settings")) {
+                if (!item["settings"].is_object())
+                    return nlohmann::json{{"error", "invalid_settings"}};
+                for (auto it = item["settings"].begin(); it != item["settings"].end(); ++it) {
+                    const std::string key = it.key();
+                    try {
+                        if (it.value().is_number_integer())
+                            cfg.set_deserialize_strict(key, std::to_string(it.value().get<long long>()));
+                        else if (it.value().is_number_float()) {
+                            std::ostringstream ss;
+                            ss << it.value().get<double>();
+                            cfg.set_deserialize_strict(key, ss.str());
+                        } else if (it.value().is_boolean())
+                            cfg.set_deserialize_strict(key, it.value().get<bool>() ? "1" : "0");
+                        else if (it.value().is_string())
+                            cfg.set_deserialize_strict(key, it.value().get<std::string>());
+                        else
+                            return nlohmann::json{{"error", "unsupported_setting_type"}, {"key", key}};
+                    } catch (const std::exception &e) {
+                        return nlohmann::json{{"error", "setting_apply_failed"},
+                                              {"key", key},
+                                              {"detail", e.what()}};
+                    }
+                }
+            }
+            // Belt-and-suspenders: always keep a layer_height for profile generation / UI.
+            if (!cfg.has("layer_height")) {
+                DynamicPrintConfig def = default_height_range_config(*mo);
+                cfg.set_key_value("layer_height",
+                                  new ConfigOptionFloat(def.opt_float("layer_height")));
+            }
+            if (!cfg.has("extruder"))
+                cfg.set_key_value("extruder", new ConfigOptionInt(0));
+
+            next[{min_z, max_z}].assign_config(std::move(cfg));
+        }
+
+        ObjectList *olist = wxGetApp().obj_list();
+        if (olist != nullptr)
+            olist->del_layers_from_object(object_index);
+
+        mo->layer_config_ranges = std::move(next);
+
+        if (olist != nullptr && !mo->layer_config_ranges.empty()) {
+            wxDataViewItem obj_item = olist->GetModel()->GetItemById(object_index);
+            if (obj_item.IsOk())
+                olist->add_layer_root_item(obj_item);
+        }
+
+        plater->changed_object(object_index);
+        plater->schedule_background_process();
+
+        nlohmann::json arr = nlohmann::json::array();
+        for (const auto &entry : mo->layer_config_ranges) {
+            arr.push_back({{"min_z", entry.first.first},
+                           {"max_z", entry.first.second},
+                           {"settings", range_settings_json(entry.second)}});
+        }
+        return nlohmann::json{{"object_index", object_index},
+                             {"name", mo->name},
+                             {"ranges", arr}};
+    });
+
+    if (result.contains("error"))
+        return {400, result};
     return {200, result};
 }
 

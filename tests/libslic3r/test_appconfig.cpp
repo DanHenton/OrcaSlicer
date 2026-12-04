@@ -15,6 +15,15 @@
 
 using namespace Slic3r;
 
+namespace {
+
+bool is_base62_char(char c)
+{
+    return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
+}
+
+} // namespace
+
 TEST_CASE("Full collision-volume previews are opt-in and retain the user's preference", "[AppConfig][ExclusionVolume]")
 {
     AppConfig config;
@@ -331,3 +340,88 @@ TEST_CASE("A backup without the checksum line is not restored", "[AppConfig][Reg
     CHECK(config.get("k").empty());
 }
 #endif
+
+TEST_CASE("Printing API token generator emits a ten-character base62 id", "[AppConfig][PrintingAPI]")
+{
+    const std::string token = AppConfig::generate_printing_api_token();
+
+    REQUIRE(token.size() == 10);
+    for (char c : token)
+        CHECK(is_base62_char(c));
+}
+
+TEST_CASE("set_defaults rewrites a legacy UUID Printing API token to base62", "[AppConfig][PrintingAPI]")
+{
+    AppConfig config;
+    const std::string legacy_uuid = "7c926449-d94c-45f5-9fc4-485ee99807b0";
+    config.set("printing_api_token", legacy_uuid);
+
+    config.set_defaults();
+
+    const std::string token = config.get("printing_api_token");
+    REQUIRE(token != legacy_uuid);
+    REQUIRE(token.size() == 10);
+    for (char c : token)
+        CHECK(is_base62_char(c));
+}
+
+TEST_CASE("set_defaults mints a Printing API token when the key is empty", "[AppConfig][PrintingAPI]")
+{
+    AppConfig config;
+    config.set("printing_api_token", "");
+
+    config.set_defaults();
+
+    const std::string token = config.get("printing_api_token");
+    REQUIRE(token.size() == 10);
+    for (char c : token)
+        CHECK(is_base62_char(c));
+}
+
+// Preferences → Developer → Printing API token UI (read-only field, Copy, Regenerate) lives in
+// Preferences.cpp and needs a live PreferencesDialog + GUI_App + MainFrame. There is no Catch2
+// GUI harness for Preferences in this repo (libslic3r_tests has no wx UI; slic3rutils only uses
+// wxInitializer for codecs/plugins; cli RequiresApp tests drive the binary, not dialog widgets).
+// The cases below cover the AppConfig integration points that UI calls: display source of truth,
+// regenerate+persist. Clipboard SetData cannot be asserted here without a display-backed wxApp.
+
+TEST_CASE("Preferences token field source of truth is AppConfig printing_api_token", "[AppConfig][PrintingAPI]")
+{
+    // Arrange — same key the read-only Preferences field is filled from.
+    AppConfig config;
+    const std::string shown = "G4m0l0GDYn";
+    config.set("printing_api_token", shown);
+
+    // Act — set_defaults must not rewrite an already-short base62 token.
+    config.set_defaults();
+
+    // Assert — value Preferences would display remains the stored token.
+    CHECK(config.get("printing_api_token") == shown);
+}
+
+TEST_CASE("Preferences Regenerate path replaces the token and persists base62", "[AppConfig][PrintingAPI]")
+{
+    // Arrange — mirror Preferences Regenerate without GUI_App server restart / wx SetValue.
+    ScopedDataDir data_dir("printing-api-token-regen");
+    save_main_thread_id();
+    AppConfig config;
+    config.set_defaults();
+    const std::string before = "G4m0l0GDYn";
+    config.set("printing_api_token", before);
+    config.save();
+    REQUIRE_FALSE(config.dirty());
+
+    // Act — generate → set → save (same AppConfig calls as the Regenerate button).
+    const std::string minted = AppConfig::generate_printing_api_token();
+    REQUIRE(minted.size() == 10);
+    for (char c : minted)
+        CHECK(is_base62_char(c));
+    REQUIRE(minted != before);
+    config.set("printing_api_token", minted);
+    config.save();
+
+    // Assert — reloaded conf holds the new token.
+    AppConfig reloaded;
+    REQUIRE(reloaded.load().empty());
+    CHECK(reloaded.get("printing_api_token") == minted);
+}

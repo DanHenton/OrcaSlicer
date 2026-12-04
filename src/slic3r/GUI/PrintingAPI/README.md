@@ -13,8 +13,9 @@ Localhost HTTP API for the Printing fork (`/api/…`, Boost.Beast + nlohmann/jso
 **Wired (P1):**
 - Live `GET /api/plate/render` (PNG plate thumbnail)
 - Live `POST /api/project/new` (fresh empty project + `project_id`; not a save)
-- Live `POST /api/project/save` (absolute `.3mf` path)
+- Live `POST /api/project/save` (absolute `.3mf` path; also sets live project title from path stem)
 - Live `POST /api/export/gcode` (copy current slice gcode to absolute path)
 - Live `GET /api/config/diff` (changed keys vs session baseline before first put)
+- Live `GET|PUT /api/object/height_ranges` (per-object height-range modifiers; JSON)
 
 Do not change Orca branding. X1E-only. No Elegoo canvas work. No auto-send prints.
