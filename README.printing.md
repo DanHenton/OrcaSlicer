@@ -5,8 +5,8 @@ This repository is a **stock OrcaSlicer** fork used by [/Users/dan/Printing](htt
 | Item | Value |
 |------|--------|
 | Upstream | [OrcaSlicer/OrcaSlicer](https://github.com/OrcaSlicer/OrcaSlicer) |
-| Base tag | `v2.5.1` |
-| Working branch | `printing-v2.5.1` |
+| Base tag | `v2.5.3` |
+| Working branch | `printing-v2.5.3` |
 | Reference only | [MaxEllis/OrcaSlicer](https://github.com/MaxEllis/OrcaSlicer) (`remote-api-250` / `v2.5.0-mcp.18`) — study, do not merge as parent |
 
 We will add our own Remote API for the Printing HITL / full-slice workflow. MaxEllis is an example of where SoftFever must be hooked (server, prefs, plater, GUI thread)—not code we inherit wholesale.
