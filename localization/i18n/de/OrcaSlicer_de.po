@@ -1073,8 +1073,10 @@ msgstr "nach dem Schnitt"
 msgid "Cut to parts"
 msgstr "In Teile schneiden"
 
-msgid "Reset cutting plane and remove connectors"
-msgstr "Schnittfläche zurücksetzen und Verbinder entfernen"
+# AI Translated
+#. TRN: Part assignments are the upper/lower cut groups changed by right-clicking parts.
+msgid "Reset the cutting plane, remove connectors, and clear part assignments."
+msgstr "Schnittfläche zurücksetzen, Verbinder entfernen und Teilezuordnungen aufheben."
 
 # AI Translated
 msgid "Reset Cut"
@@ -5713,6 +5715,10 @@ msgid "Enable the prime tower and either disable purging in the prime tower or d
 msgstr "Aktivieren Sie den Reinigungsturm und deaktivieren Sie entweder „Reinige im Reinigungsturm“ oder den Single-Extruder-Multimaterial-Modus."
 
 # AI Translated
+msgid "The Type 1 prime tower takes the prime volume from each filament, on its Multimaterial page."
+msgstr "Der Reinigungsturm vom Typ 1 übernimmt das Reinigungsvolumen jedes Filaments von dessen Seite „Multimaterial“."
+
+# AI Translated
 msgid "Enable the prime tower to use this setting."
 msgstr "Aktivieren Sie den Reinigungsturm, um diese Einstellung zu verwenden."
 
@@ -9143,6 +9149,29 @@ msgstr ""
 msgid "Error loading shaders"
 msgstr "Fehler beim Laden der Shader"
 
+# AI Translated
+#. TRN The OpenGL context could not be made current, so nothing can be drawn in the 3D view.
+msgid "OpenGL could not be activated for the 3D view, so it cannot be shown."
+msgstr "OpenGL konnte für die 3D-Ansicht nicht aktiviert werden, daher kann sie nicht angezeigt werden."
+
+# AI Translated
+#. TRN %1% is the name of a graphics card or display adapter as Windows reports it, such as "Microsoft Basic Display Adapter".
+#, boost-format
+msgid "The window is on a display driven by \"%1%\"."
+msgstr "Das Fenster befindet sich auf einem Bildschirm, der von „%1%“ angesteuert wird."
+
+# AI Translated
+msgid "Make sure the display adapter driving this window's display is enabled and its driver is installed and up to date."
+msgstr "Stellen Sie sicher, dass der Grafikadapter, der den Bildschirm dieses Fensters ansteuert, aktiviert ist und sein Treiber installiert und aktuell ist."
+
+# AI Translated
+msgid "If the computer has more than one graphics card, connecting the monitor to another one may help."
+msgstr "Wenn der Computer mehr als eine Grafikkarte hat, kann es helfen, den Monitor an eine andere anzuschließen."
+
+# AI Translated
+msgid "If the problem remains, close any overlay or screen capture software and try again."
+msgstr "Wenn das Problem weiterhin besteht, schließen Sie alle Overlay- oder Bildschirmaufnahmeprogramme und versuchen Sie es erneut."
+
 msgctxt "Layers"
 msgid "Top"
 msgstr "Obere"
@@ -9474,8 +9503,8 @@ msgid "Span"
 msgstr "Span"
 
 # AI Translated
-msgid "Drives every sliced path. Always tool 0 — use Tool 0 Position above to choose which corner of the bed it occupies. It cannot be moved from the grid."
-msgstr "Führt alle geslicten Pfade aus. Immer Werkzeug 0 — wählen Sie oben mit „Position von Werkzeug 0“, welche Ecke des Druckbetts es einnimmt. Es kann im Raster nicht verschoben werden."
+msgid "Drives every sliced path. Always tool 1 — use Tool 1 Position above to choose which corner of the bed it occupies. It cannot be moved from the grid."
+msgstr "Führt alle geslicten Pfade aus. Immer Werkzeug 1 — wählen Sie oben mit „Position von Werkzeug 1“, welche Ecke des Druckbetts es einnimmt. Es kann im Raster nicht verschoben werden."
 
 # AI Translated
 msgid "Follows the Primary at the firmware level, printing the same paths offset into its own zone."
@@ -13384,6 +13413,9 @@ msgstr "Filament Ende G-Code"
 msgid "Wipe tower parameters"
 msgstr "Reinigungsturm-Parameter"
 
+msgid "Prime volume"
+msgstr "Reinigungsvolumen"
+
 msgid "Multi Filament"
 msgstr "Multi-Filament"
 
@@ -13465,6 +13497,14 @@ msgstr "Der ausgewählte Drucker unterstützt keine Druckkammer-Temperatursteuer
 # AI Translated
 msgid "Set nonzero volumetric speed coefficients before enabling adaptive volumetric speed."
 msgstr "Setzen Sie Koeffizienten für die volumetrische Geschwindigkeit ungleich null, bevor Sie „Adaptive volumetrische Geschwindigkeit“ aktivieren."
+
+# AI Translated
+msgid "Select wipe tower Type 1 in the printer settings to use this setting."
+msgstr "Wählen Sie in den Drucker-Einstellungen für „Reinigungsturm-Typ“ den Wert „Typ 1“, um diese Einstellung zu verwenden."
+
+# AI Translated
+msgid "Select wipe tower Type 1 on a printer whose extruder holds more than one nozzle to use this setting."
+msgstr "Wählen Sie auf einem Drucker, dessen Extruder mehr als eine Düse hat, für „Reinigungsturm-Typ“ den Wert „Typ 1“, um diese Einstellung zu verwenden."
 
 # AI Translated
 msgid "Enable multitool ramming to edit this setting."
@@ -13982,6 +14022,12 @@ msgctxt "Nozzle flow type"
 msgid "XHF"
 msgstr "XHF"
 
+# AI Translated
+#. TRN Printer settings extruder tab: the extruder's name, e.g. "Extruder 2", and its nozzle flow tag, e.g. "HF".
+#, c-format, boost-format
+msgid "%s: %s"
+msgstr "%s: %s"
+
 msgid "No modifications need to be copied."
 msgstr "Es müssen keine Änderungen kopiert werden."
 
@@ -13995,6 +14041,12 @@ msgstr "Parameter von %s ändern"
 #, c-format, boost-format
 msgid "Do you want to modify the following parameters of the %s to that of the %s?"
 msgstr "Möchten Sie die folgenden Parameter von %s auf die von %s ändern?"
+
+# AI Translated
+#. TRN %1% is the extruder (or nozzle variant) the values are copied from, %2% the list of those they are copied to, as the switch names them, e.g. "T2 HF, T3 HF".
+#, boost-format
+msgid "Do you want to copy the following parameters of %1% to %2%?"
+msgstr "Möchten Sie die folgenden Parameter von %1% nach %2% kopieren?"
 
 msgid "Click to reset current value and attach to the global value."
 msgstr "Klicken Sie hier, um den aktuellen Wert zurückzusetzen und ihn dem globalen Wert zuzuordnen."
@@ -14143,6 +14195,18 @@ msgid ""
 msgstr ""
 "\n"
 "Sie können die geänderten Profilwerte verwerfen oder wählen, ob Sie die geänderten Werte in das neue Projekt übertragen möchten."
+
+# AI Translated
+msgid "Click the compare button to see the full value."
+msgstr "Klicken Sie auf die Vergleichsschaltfläche, um den vollständigen Wert anzuzeigen."
+
+# AI Translated
+msgid "Process settings"
+msgstr "Prozess-Einstellungen"
+
+# AI Translated
+msgid "Compare the full values"
+msgstr "Vollständige Werte vergleichen"
 
 msgid "Extruder count"
 msgstr "Anzahl der Extruder"
@@ -14888,10 +14952,6 @@ msgstr "Öffnen Sie die CA-Zertifikatsdatei."
 msgid "HTTPS CA file is optional. It is only needed if you use HTTPS with a self-signed certificate."
 msgstr "Die HTTPS-CA-Datei ist optional. Sie wird nur benötigt, wenn Sie HTTPS mit einem selbstsignierten Zertifikat verwenden."
 
-# AI Translated
-msgid "This system uses HTTPS certificates from the system Certificate Store or Keychain. To use a custom CA file, import it there."
-msgstr "Dieses System verwendet HTTPS-Zertifikate aus dem Systemzertifikatspeicher oder dem Schlüsselbund. Um eine eigene CA-Datei zu verwenden, importieren Sie sie dort."
-
 msgid "Printer model"
 msgstr "Druckermodell"
 
@@ -14910,6 +14970,10 @@ msgstr "Verbinden"
 
 msgid "Manual Setup"
 msgstr "Manuelle Einrichtung"
+
+# AI Translated
+msgid "This system uses HTTPS certificates from the system Certificate Store or Keychain. To use a custom CA file, import it there."
+msgstr "Dieses System verwendet HTTPS-Zertifikate aus dem Systemzertifikatspeicher oder dem Schlüsselbund. Um eine eigene CA-Datei zu verwenden, importieren Sie sie dort."
 
 msgid "IP and Access Code Verified! You may close the window"
 msgstr "IP und Zugriffscode verifiziert! Sie können das Fenster schließen"
@@ -15386,13 +15450,13 @@ msgid "Multi-color prints in IDEX/IQEX parallel modes require a Span tool on the
 msgstr "Mehrfarbdrucke in IDEX/IQEX-Parallelmodi erfordern ein Span-Werkzeug auf dem Portal des Primär-Werkzeugs — ohne ein solches deklariert der Modus keinen Mehrfarben-Partner auf demselben Portal. Reduzieren Sie den Druck auf ein einziges Filament, wechseln Sie in den Modus Primär, oder öffnen Sie in den Drucker-Einstellungen den Editor für IDEX/IQEX-Modi und markieren Sie ein Werkzeug auf dem Portal des Primär-Werkzeugs als Span."
 
 # AI Translated
-#. TRN %1% is a list of tools such as "T0/T1", %2% a filament number.
+#. TRN %1% is a list of tools such as "T1/T2", %2% a filament number.
 #, boost-format
 msgid "In this Span mode, colors are printed only by %1%, but filament %2% isn't routed to any tool. Use filaments routed to %1%, or switch this plate to Primary mode."
 msgstr "In diesem Span-Modus werden Farben nur von %1% gedruckt, aber Filament %2% ist keinem Werkzeug zugeordnet. Verwenden Sie Filamente, die %1% zugeordnet sind, oder schalten Sie diese Platte in den Modus Primär."
 
 # AI Translated
-#. TRN %1% is a list of tools such as "T0/T1", %2% a filament number, %3% a tool number.
+#. TRN %1% is a list of tools such as "T1/T2", %2% a filament number, %3% a tool number.
 #, boost-format
 msgid "In this Span mode, colors are printed only by %1%, but filament %2% is routed to T%3%. Use filaments routed to %1%, or switch this plate to Primary mode."
 msgstr "In diesem Span-Modus werden Farben nur von %1% gedruckt, aber Filament %2% ist T%3% zugeordnet. Verwenden Sie Filamente, die %1% zugeordnet sind, oder schalten Sie diese Platte in den Modus Primär."
@@ -15474,6 +15538,10 @@ msgid "Prime tower is too close to the clumping detection area. There may be col
 msgstr "Der Reinigungsturm liegt zu nahe am Klumpenerkennungsbereich. Beim Drucken kann es zu Kollisionen kommen."
 
 # AI Translated
+msgid "The extruder printable areas share no common area, so the prime tower cannot be printed.\n"
+msgstr "Die druckbaren Bereiche der Extruder überschneiden sich nicht, daher kann der Reinigungsturm nicht gedruckt werden.\n"
+
+# AI Translated
 msgid "Prime tower is partially outside the printable area, and it cannot be printed.\n"
 msgstr "Der Reinigungsturm liegt teilweise außerhalb des druckbaren Bereichs und kann nicht gedruckt werden.\n"
 
@@ -15485,6 +15553,22 @@ msgstr "Ungültiger empfohlener Düsentemperaturbereich. Die untere Grenze muss 
 
 msgid "If you still want to print, you can enable the option in Preferences / Control / Slicing / Remove mixed temperature restriction."
 msgstr "Wenn Sie trotzdem drucken möchten, können Sie die Option in Einstellungen / Steuerung / Schneiden / Entfernen der gemischten Temperaturbeschränkung aktivieren."
+
+msgid "A prime tower requires that all objects have the same layer height."
+msgstr "Der Reinigungsturm setzt voraus, dass alle Objekte die gleiche Schichthöhe haben."
+
+# AI Translated
+msgid "A prime tower requires that all objects are printed over the same number of raft layers."
+msgstr "Der Reinigungsturm erfordert, dass alle Objekte über der gleichen Anzahl von Druckbasisschichten gedruckt werden."
+
+msgid "The prime tower is only supported for multiple objects if they are printed with the same support_top_z_distance."
+msgstr "Der Reinigungsturm wird nur für mehrere Objekte unterstützt, wenn sie mit dem gleichen support_top_z_distance gedruckt werden."
+
+msgid "A prime tower requires that all objects are sliced with the same layer height."
+msgstr "Der Reinigungsturm setzt voraus, dass alle Objekte mit der gleichen Schichthöhe geslicet werden."
+
+msgid "The prime tower is only supported if all objects have the same variable layer height."
+msgstr "Der Reinigungsturm wird nur unterstützt, wenn alle Objekte die gleiche variable Schichthöhe haben"
 
 msgid "No extrusions under current settings."
 msgstr "Keine Extrusion unter den aktuellen Einstellungen."
@@ -15629,22 +15713,6 @@ msgstr "Der Reinigungsturm wird nicht unterstützt, wenn die adaptive Schichthö
 
 msgid "A prime tower requires any “support gap” to be a multiple of layer height."
 msgstr "Der Reinigungsturm erfordert einen \"Stützabstand\", der ein Vielfaches der Schichthöhe sein muss."
-
-msgid "A prime tower requires that all objects have the same layer height."
-msgstr "Der Reinigungsturm setzt voraus, dass alle Objekte die gleiche Schichthöhe haben."
-
-# AI Translated
-msgid "A prime tower requires that all objects are printed over the same number of raft layers."
-msgstr "Der Reinigungsturm erfordert, dass alle Objekte über der gleichen Anzahl von Druckbasisschichten gedruckt werden."
-
-msgid "The prime tower is only supported for multiple objects if they are printed with the same support_top_z_distance."
-msgstr "Der Reinigungsturm wird nur für mehrere Objekte unterstützt, wenn sie mit dem gleichen support_top_z_distance gedruckt werden."
-
-msgid "A prime tower requires that all objects are sliced with the same layer height."
-msgstr "Der Reinigungsturm setzt voraus, dass alle Objekte mit der gleichen Schichthöhe geslicet werden."
-
-msgid "The prime tower is only supported if all objects have the same variable layer height."
-msgstr "Der Reinigungsturm wird nur unterstützt, wenn alle Objekte die gleiche variable Schichthöhe haben"
 
 msgid "One or more object were assigned an extruder that the printer does not have."
 msgstr "Einem oder mehreren Objekten wurde ein Extruder zugewiesen, den der Drucker nicht hat."
@@ -20425,12 +20493,12 @@ msgid "Number of independent toolheads per gantry along X. 2 for IDEX-style."
 msgstr "Anzahl unabhängiger Werkzeugköpfe pro Portal entlang X. 2 für IDEX-Bauweise."
 
 # AI Translated
-msgid "Tool 0 Position"
-msgstr "Position von Werkzeug 0"
+msgid "Tool 1 Position"
+msgstr "Position von Werkzeug 1"
 
 # AI Translated
-msgid "Physical position on the bed where tool T0 (index 0) is located. Determines how tool indices map to bed zones. For single-gantry setups (IDEX) only left/right matters; for dual-gantry setups (IQEX) all four corners are selectable (front = lower Y / near the operator, rear = higher Y / back of machine)."
-msgstr "Physische Position auf dem Druckbett, an der sich Werkzeug T0 (Index 0) befindet. Legt fest, wie Werkzeugindizes den Zonen des Druckbetts zugeordnet werden. Bei Aufbauten mit einem Portal (IDEX) zählt nur links/rechts; bei Aufbauten mit zwei Portalen (IQEX) sind alle vier Ecken wählbar (vorne = kleineres Y / nahe am Bediener, hinten = größeres Y / Rückseite der Maschine)."
+msgid "Physical position on the bed where tool T1 is located. Determines how tool indices map to bed zones. For single-gantry setups (IDEX) only left/right matters; for dual-gantry setups (IQEX) all four corners are selectable (front = lower Y / near the operator, rear = higher Y / back of machine)."
+msgstr "Physische Position auf dem Druckbett, an der sich Werkzeug T1 befindet. Legt fest, wie Werkzeugindizes den Zonen des Druckbetts zugeordnet werden. Bei Aufbauten mit einem Portal (IDEX) zählt nur links/rechts; bei Aufbauten mit zwei Portalen (IQEX) sind alle vier Ecken wählbar (vorne = kleineres Y / nahe am Bediener, hinten = größeres Y / Rückseite der Maschine)."
 
 # AI Translated
 msgid "Nozzle Clearance X"
@@ -21351,9 +21419,6 @@ msgstr "Spülmultiplikator (Schneller Modus)"
 # AI Translated
 msgid "The flush multiplier used in fast purge mode."
 msgstr "Der im schnellen Spülmodus verwendete Spülmultiplikator."
-
-msgid "Prime volume"
-msgstr "Reinigungsvolumen"
 
 # AI Translated
 msgid "This is the volume of material to prime the extruder with on the tower."
@@ -24629,6 +24694,11 @@ msgstr "Zeitraffer"
 
 msgid "Enable IFS"
 msgstr "IFS aktivieren"
+
+# AI Translated
+# Needs human review: Checkbox in the Flashforge send dialog that turns on the Creator 5 firmware's own flow calibration before the print; check the wording against the printer's own name for it.
+msgid "Flow calibration"
+msgstr "Flusskalibrierung"
 
 # AI Translated
 #, c-format, boost-format
@@ -28630,6 +28700,18 @@ msgid "Constraints"
 msgstr "Abhängigkeiten"
 
 # AI Translated
+msgid "No constraints yet"
+msgstr "Noch keine Abhängigkeiten"
+
+# AI Translated
+msgid "Zoom to selection"
+msgstr "Auf Auswahl zoomen"
+
+# AI Translated
+msgid "Delete constraint"
+msgstr "Abhängigkeit löschen"
+
+# AI Translated
 msgid "Feature tree"
 msgstr "Feature-Baum"
 
@@ -28662,10 +28744,6 @@ msgstr "Nach unten verschieben"
 # AI Translated
 msgid "Show / hide"
 msgstr "Einblenden / Ausblenden"
-
-# AI Translated
-msgid "Zoom to selection"
-msgstr "Auf Auswahl zoomen"
 
 # AI Translated
 msgid "Check interference — find overlapping bodies"
@@ -28846,6 +28924,12 @@ msgstr[1] "%d Freiheitsgrade"
 #, c-format, boost-format
 msgid "Sketch %d"
 msgstr "Skizze %d"
+
+# AI Translated
+#. TRN %1% is the name of the sketch being edited, as its Feature tree row shows it.
+#, boost-format
+msgid "Editing: %1%   ·   N = look normal to the plane   ·   Confirm or Cancel in the toolbar"
+msgstr "Bearbeiten: %1%   ·   N = senkrecht auf die Ebene blicken   ·   Bestätigen oder Abbrechen in der Werkzeugleiste"
 
 # AI Translated
 #, c-format, boost-format
@@ -29548,8 +29632,8 @@ msgid "  ·  Esc goes back to Select"
 msgstr "  ·  Esc kehrt zu Auswählen zurück"
 
 # AI Translated
-msgid "  ·  click a constraint badge to remove it"
-msgstr "  ·  auf ein Abhängigkeitssymbol klicken, um es zu entfernen"
+msgid "  ·  click a constraint badge to select it"
+msgstr "  ·  auf ein Abhängigkeitssymbol klicken, um es auszuwählen"
 
 # AI Translated
 #, c-format, boost-format
@@ -30015,12 +30099,10 @@ msgid "Constraints (%d)"
 msgstr "Abhängigkeiten (%d)"
 
 # AI Translated
-msgid "No constraints yet"
-msgstr "Noch keine Abhängigkeiten"
-
-# AI Translated
-msgid "Delete constraint"
-msgstr "Abhängigkeit löschen"
+#. TRN Design tab status line. %1% names the selected sketch constraint, e.g. "Horizontal E0·P0 — E0·P1".
+#, boost-format
+msgid "%1% selected — Delete removes it"
+msgstr "%1% ausgewählt — Entf löscht sie"
 
 # AI Translated
 msgid "Constraint deleted"

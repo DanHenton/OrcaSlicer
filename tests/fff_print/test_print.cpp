@@ -846,6 +846,55 @@ TEST_CASE("Print::validate ignores a flow ratio of 0 on an unused filament", "[P
     CHECK(err.string.empty());
 }
 
+TEST_CASE("Print::validate checks skin and skeleton line widths only for Locked Zag infill", "[Print][validate][Regression]")
+{
+    const auto [pattern, rejected] = GENERATE(table<std::string, bool>({ { "crosshatch", false }, { "lockedzag", true } }));
+
+    // 100% of a 0.2 mm nozzle is no wider than a 0.2 mm layer. Thick bridges keep the bridge check out of it.
+    DynamicPrintConfig config = DynamicPrintConfig::full_print_config();
+    config.set_deserialize_strict({
+        { "nozzle_diameter",            "0.2" },
+        { "layer_height",               "0.2" },
+        { "initial_layer_print_height", "0.2" },
+        { "skin_infill_line_width",     "100%" },
+        { "skeleton_infill_line_width", "100%" },
+        { "thick_bridges",              "1" },
+        { "thick_internal_bridges",     "1" },
+        { "sparse_infill_pattern",      pattern },
+    });
+
+    std::vector<StringObjectException> warnings;
+    const StringObjectException err = validate_cubes(config, warnings);
+
+    if (rejected)
+        CHECK(err.opt_key == "skin_infill_line_width");
+    else
+        CHECK(err.string.empty());
+}
+
+TEST_CASE("Print::validate accepts a thin bridge as wide as the layer is tall", "[Print][validate][Regression]")
+{
+    const auto [bridge_line_width, rejected] = GENERATE(table<std::string, bool>({ { "100%", false }, { "0.15", true } }));
+
+    // 0.2 mm layers on a 0.2 mm nozzle, without thick bridges.
+    DynamicPrintConfig config = DynamicPrintConfig::full_print_config();
+    config.set_deserialize_strict({
+        { "nozzle_diameter",            "0.2" },
+        { "layer_height",               "0.2" },
+        { "initial_layer_print_height", "0.2" },
+        { "thick_bridges",              "0" },
+        { "bridge_line_width",          bridge_line_width },
+    });
+
+    std::vector<StringObjectException> warnings;
+    const StringObjectException err = validate_cubes(config, warnings);
+
+    if (rejected)
+        CHECK(err.opt_key == "bridge_line_width");
+    else
+        CHECK(err.string.empty());
+}
+
 TEST_CASE("Purge tower selection keeps ordinary printers on the classic path", "[Print][PurgeTower][Regression]")
 {
     DynamicPrintConfig config = multifilament_config(2, {
@@ -1960,6 +2009,49 @@ TEST_CASE("Sequential printing measures objects on a belt printer by the model's
     const std::string error = print.validate().string;
     INFO(error);
     CHECK(error.empty());
+}
+
+TEST_CASE("By-layer As object list keeps copies of one object in their list order", "[Print]")
+{
+    // validate() numbers the instances through sort_object_instances_by_model_order(print, true). Copies
+    // of one object used to all share one order key, and print.objects() does not list them in list order:
+    // every second copy is rotated here, which splits them into separate PrintObjects. The G-code export
+    // and the sequence labels print in the order those numbers assign.
+    std::vector<TriangleMesh> meshes;
+    meshes.push_back(make_cube(5, 5, 2));
+    DynamicPrintConfig config = DynamicPrintConfig::full_print_config();
+    config.set_deserialize_strict({
+        { "print_sequence",     "by layer" },
+        { "print_order",        "as_obj_list" },
+        { "skirt_loops",        0 },
+        { "layer_change_gcode", "G92 E0\n" } // validate() relative-E reset
+    });
+    Print print;
+    Model model;
+    Test::init_print(std::move(meshes), print, model, config, nullptr, /*arrange=*/false, /*instances=*/200);
+    const ModelInstancePtrs &instances = model.objects.front()->instances;
+    for (size_t k = 0; k < instances.size(); ++k) {
+        instances[k]->set_offset(Vec3d(10. + 12. * double(k % 15), 10. + 12. * double(k / 15), instances[k]->get_offset().z()));
+        if (k % 2 != 0)
+            instances[k]->set_rotation(Vec3d(0., 0., PI / 2));
+    }
+    print.apply(model, config);
+
+    std::vector<StringObjectException> warnings;
+    const StringObjectException error = print.validate(&warnings);
+    INFO(error.string);
+    REQUIRE(error.string.empty());
+
+    // validate() numbered the instances it ordered; copies must be numbered in list order.
+    const ModelInstancePtrs &copies = print.model().objects.front()->instances;
+    for (size_t k = 0; k < copies.size(); ++k)
+        REQUIRE(copies[k]->arrange_order == int(k + 1));
+
+    // The As object list path of the G-code export orders the instances from those numbers.
+    const std::vector<const PrintInstance *> ordered = sort_object_instances_by_model_order(print);
+    REQUIRE(ordered.size() == copies.size());
+    for (size_t k = 0; k < copies.size(); ++k)
+        REQUIRE(ordered[k]->model_instance == copies[k]);
 }
 
 // A sequential (by-object) print must publish the print-level nozzle group result just

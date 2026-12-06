@@ -17,6 +17,7 @@
 #include <catch2/catch_message.hpp>
 #include "libslic3r/Arrange.hpp"
 #include "libslic3r/BoundingBox.hpp"
+#include "libslic3r/BuildVolume.hpp"
 #include "libslic3r/ClipperUtils.hpp"
 #include "libslic3r/ExPolygon.hpp"
 #include "libslic3r/Print.hpp"
@@ -28,19 +29,20 @@ using namespace Slic3r::arrangement;
 
 namespace {
 
+using Catch::Matchers::WithinAbs;
 using Catch::Matchers::WithinRel;
 
-// Square of the given (scaled) side, lower-left at the origin. bed_idx starts at
+// Rectangle of the given (scaled) size, lower-left at the origin. bed_idx starts at
 // 0 because arrange() seeds the nester's bin from it (see ModelArrange.cpp).
-ArrangePolygon make_square(coord_t side)
+ArrangePolygon make_rect(coord_t width, coord_t depth)
 {
     ArrangePolygon ap;
-    Polygon        p;
-    p.points = {Point(0, 0), Point(side, 0), Point(side, side), Point(0, side)};
-    ap.poly  = ExPolygon(p);
+    ap.poly    = ExPolygon(Polygon({{0, 0}, {width, 0}, {width, depth}, {0, depth}}));
     ap.bed_idx = 0;
     return ap;
 }
+
+ArrangePolygon make_square(coord_t side) { return make_rect(side, side); }
 
 ArrangePolygons squares(int n, double side_mm, double height_mm = 0.)
 {
@@ -117,6 +119,14 @@ void require_no_overlap(const ArrangePolygons &items)
     REQUIRE(disjoint(placed_shapes(items)));
 }
 
+// Shortest distance between two bounding boxes, 0 when they touch or overlap.
+double box_gap(const BoundingBox &a, const BoundingBox &b)
+{
+    coord_t sx = std::max<coord_t>(0, std::max(b.min.x() - a.max.x(), a.min.x() - b.max.x()));
+    coord_t sy = std::max<coord_t>(0, std::max(b.min.y() - a.max.y(), a.min.y() - b.max.y()));
+    return std::sqrt(double(sx) * sx + double(sy) * sy);
+}
+
 // The sequential-print floor is chosen by comparing object height against the nozzle,
 // so the two are defined together and every expectation is derived from them.
 constexpr double NOZZLE_HEIGHT_MM = 2.5;
@@ -139,6 +149,20 @@ DynamicPrintConfig bed_config()
     DynamicPrintConfig c;
     c.set_key_value("printable_area", new ConfigOptionPoints{{0, 0}, {200, 0}, {200, 200}, {0, 200}});
     return c;
+}
+
+constexpr double SKIRT_DISTANCE_MM = 2.;
+
+// A skirt of `loops` loops of `width` on the bed_config() bed, SKIRT_DISTANCE_MM from the items.
+DynamicPrintConfig skirt_config(int loops, const ConfigOption &width)
+{
+    DynamicPrintConfig cfg = bed_config();
+    cfg.set_key_value("skirt_loops", new ConfigOptionInt(loops));
+    cfg.set_key_value("skirt_height", new ConfigOptionInt(1));
+    cfg.set_key_value("skirt_distance", new ConfigOptionFloat(SKIRT_DISTANCE_MM));
+    cfg.set_key_value("nozzle_diameter", new ConfigOptionFloats({0.4}));
+    cfg.set_key_value("initial_layer_line_width", width.clone());
+    return cfg;
 }
 
 ArrangePolygons squares_of_heights(const std::vector<double> &heights_mm)
@@ -231,20 +255,15 @@ TEST_CASE("Arrange spaces items by their inflation", "[Arrange]")
     arrange(items, bed(200, 200), quiet_params());
 
     // Axis-aligned squares are their own bounding boxes, so the clearance between
-    // a pair is the distance between their boxes (1mm slack for nester rounding).
+    // a pair is the distance between their boxes (0.5mm slack for nester rounding).
     std::vector<BoundingBox> boxes;
     for (const ExPolygon &e : placed_shapes(items))
         boxes.push_back(e.contour.bounding_box());
 
     double min_gap = std::numeric_limits<double>::max();
     for (size_t i = 0; i < boxes.size(); ++i)
-        for (size_t j = i + 1; j < boxes.size(); ++j) {
-            coord_t sx = std::max<coord_t>(0, std::max(boxes[j].min.x() - boxes[i].max.x(),
-                                                       boxes[i].min.x() - boxes[j].max.x()));
-            coord_t sy = std::max<coord_t>(0, std::max(boxes[j].min.y() - boxes[i].max.y(),
-                                                       boxes[i].min.y() - boxes[j].max.y()));
-            min_gap = std::min(min_gap, std::sqrt(double(sx) * sx + double(sy) * sy));
-        }
+        for (size_t j = i + 1; j < boxes.size(); ++j)
+            min_gap = std::min(min_gap, box_gap(boxes[i], boxes[j]));
 
     REQUIRE(min_gap >= double(scaled(8.)) - double(scaled(0.5)));
 }
@@ -556,6 +575,41 @@ TEST_CASE("Sequential print keeps an object distance already above the floor", "
     CHECK(p.min_obj_distance == stored);
 }
 
+TEST_CASE("Sequential print keeps the clearance of an object almost as wide as the bed", "[Arrange]")
+{
+    ArrangePolygons items  = {make_rect(scaled(199.), scaled(20.))};
+    items.front().height   = NOZZLE_HEIGHT_MM * 2;
+    items.front().rotation = PI / 18; // 10 degrees, so the corners of the inflated object lie past the clearance
+    DynamicPrintConfig cfg = bed_config();
+    ArrangeParams      p   = seq_print_params(0);
+
+    update_selected_items_inflation(items, &cfg, p);
+    CHECK(p.min_obj_distance >= scaled(CLEARANCE_MM));
+    CHECK(items.front().inflation == p.min_obj_distance / 2);
+}
+
+TEST_CASE("Sequential print with rotations allowed arranges an object that has to be turned", "[Arrange]")
+{
+    DynamicPrintConfig cfg = bed_config(); // 200 x 200
+    ArrangeParams      p   = seq_print_params(scaled(40.));
+    p.allow_rotations      = true;
+    p.bed_shrink_x         = BED_SHRINK_SEQ_PRINT;
+    p.bed_shrink_y         = BED_SHRINK_SEQ_PRINT;
+    // Turned 10 degrees the object is about 205 mm wide, so it fits only turned back and with the bed margin given back.
+    ArrangePolygons items     = {make_rect(scaled(198.), scaled(60.))};
+    items.front().rotation    = PI / 18;
+    items.front().height      = NOZZLE_HEIGHT_MM * 2;
+    items.front().extrude_ids = {1}; // the sequential sort reads extrude_ids.front()
+    ArrangePolygons fixed;
+
+    update_arrange_items(items, fixed, &cfg, p);
+    CHECK(items.front().inflation == p.min_obj_distance / 2);
+    arrange(items, fixed, get_shrink_bedpts(&cfg, p), p);
+
+    REQUIRE(items.front().bed_idx == 0);
+    REQUIRE(bed(200, 200).contains(items.front().transformed_poly().contour.bounding_box()));
+}
+
 TEST_CASE("Layered printing does not floor the object distance", "[Arrange]")
 {
     ArrangePolygons    items = squares_of_heights({NOZZLE_HEIGHT_MM * 2, NOZZLE_HEIGHT_MM * 2});
@@ -739,4 +793,68 @@ TEST_CASE("Arrange keeps relevant objects outside conditional exclusion obstacle
         CHECK(intersection(ExPolygons{item.transformed_poly()}, ExPolygons{excluded_shape}).empty());
     }
     require_no_overlap(items);
+}
+
+TEST_CASE("Objects taller than the rod clearance stay out of the Y span of a compacted prime tower", "[Arrange]")
+{
+    // A tower spanning Y 180..240 at the right edge of the bed, with no extra growth on its polygon.
+    ArrangePolygon tower;
+    Polygon        outline;
+    outline.points       = {Point(scaled(180.), scaled(180.)), Point(scaled(240.), scaled(180.)), Point(scaled(240.), scaled(240.)), Point(scaled(180.), scaled(240.))};
+    tower.poly           = ExPolygon(outline);
+    tower.bed_idx        = 0;
+    tower.is_virt_object = true;
+    tower.is_wipe_tower  = true;
+
+    ArrangeParams params           = quiet_params(scaled(2.));
+    params.clearance_height_to_rod = 24.f;
+    params.clearance_dist_to_rod   = 40.f;
+    params.compacted_tower_growth  = 0;
+
+    // The pile gathers around the tower, so without the rule the objects end up beside it. A
+    // best_object_pos away from the bed centre, as some printer profiles set, must not carry the
+    // pile back into the span either.
+    for (const Vec2d &align_center : {Vec2d(0.5, 0.5), Vec2d(0.3, 0.5), Vec2d(0.7, 0.5), Vec2d(0.5, 0.7)}) {
+        INFO("best_object_pos " << align_center.x() << "x" << align_center.y());
+        params.align_center   = align_center;
+        ArrangePolygons items = squares(4, 40., 50.);
+        arrange(items, {tower}, bed(250, 250), params);
+
+        for (const ArrangePolygon &ap : items) {
+            REQUIRE(ap.bed_idx == 0);
+            CHECK(ap.transformed_poly().contour.bounding_box().max.y() <= scaled(180. - 40.));
+        }
+    }
+
+    // Objects that stay under the rod may share the span.
+    params.align_center = Vec2d(0.5, 0.5);
+    ArrangePolygons low = squares(4, 40., 10.);
+    arrange(low, {tower}, bed(250, 250), params);
+    CHECK(std::any_of(low.begin(), low.end(), [](const ArrangePolygon &ap) {
+        return ap.transformed_poly().contour.bounding_box().max.y() > scaled(180. - 40.);
+    }));
+}
+
+TEST_CASE("Objects no taller than the nozzle height only keep the nozzle cone from a compacted prime tower", "[Arrange]")
+{
+    // A K2: toolhead radius 64 mm, nozzle height 4 mm.
+    const double  toolhead_radius = 64.;
+    ArrangeParams params;
+    params.nozzle_height = 4.f;
+
+    ArrangePolygon keychain;
+    keychain.height = 3.;
+    ArrangePolygon at_nozzle_height;
+    at_nozzle_height.height = 4.;
+    ArrangePolygon tall;
+    tall.height = 30.;
+
+    using Catch::Matchers::WithinAbs;
+    CHECK_THAT(compacted_tower_arrange_clearance({keychain, at_nozzle_height}, params, toolhead_radius), WithinAbs(MAX_OUTER_NOZZLE_DIAMETER, EPSILON));
+    // The tower is one polygon for all the objects placed, so one taller object gives every one of
+    // them the toolhead radius.
+    CHECK_THAT(compacted_tower_arrange_clearance({keychain, tall}, params, toolhead_radius), WithinAbs(toolhead_radius, EPSILON));
+    CHECK_THAT(compacted_tower_arrange_clearance({tall}, params, toolhead_radius), WithinAbs(toolhead_radius, EPSILON));
+    // find_new_position() passes no objects.
+    CHECK_THAT(compacted_tower_arrange_clearance({}, params, toolhead_radius), WithinAbs(toolhead_radius, EPSILON));
 }

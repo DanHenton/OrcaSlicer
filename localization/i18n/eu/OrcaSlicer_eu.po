@@ -1060,8 +1060,10 @@ msgstr "Ebaketaren ondoren"
 msgid "Cut to parts"
 msgstr "Piezetan ebaki"
 
-msgid "Reset cutting plane and remove connectors"
-msgstr "Berrezarri ebaketa-planoa eta konektoreak ezabatu"
+# AI Translated
+#. TRN: Part assignments are the upper/lower cut groups changed by right-clicking parts.
+msgid "Reset the cutting plane, remove connectors, and clear part assignments."
+msgstr "Berrezarri ebaketa-planoa, konektoreak ezabatu eta piezen esleipenak garbitu."
 
 msgid "Reset Cut"
 msgstr "Ebaketa berrezarri"
@@ -9034,6 +9036,30 @@ msgstr ""
 msgid "Error loading shaders"
 msgstr "Errorea itzaldurak kargatzean"
 
+# AI Translated
+#. TRN The OpenGL context could not be made current, so nothing can be drawn in the 3D view.
+msgid "OpenGL could not be activated for the 3D view, so it cannot be shown."
+msgstr "Ezin izan da OpenGL aktibatu 3D ikuspegirako, beraz, ezin da erakutsi."
+
+# AI Translated
+# Needs human review: Check the case ending on the adapter name and that the sentence reads naturally.
+#. TRN %1% is the name of a graphics card or display adapter as Windows reports it, such as "Microsoft Basic Display Adapter".
+#, boost-format
+msgid "The window is on a display driven by \"%1%\"."
+msgstr "Leihoa \"%1%\" egokigailuak kontrolatzen duen pantaila batean dago."
+
+# AI Translated
+msgid "Make sure the display adapter driving this window's display is enabled and its driver is installed and up to date."
+msgstr "Ziurtatu leiho honen pantaila kontrolatzen duen pantaila-egokigailua gaituta dagoela eta haren kontrolatzailea instalatuta eta eguneratuta dagoela."
+
+# AI Translated
+msgid "If the computer has more than one graphics card, connecting the monitor to another one may help."
+msgstr "Ordenagailuak txartel grafiko bat baino gehiago baditu, monitorea beste batera konektatzeak lagun dezake."
+
+# AI Translated
+msgid "If the problem remains, close any overlay or screen capture software and try again."
+msgstr "Arazoak jarraitzen badu, itxi gainjartze- edo pantaila-grabaketa software guztiak eta saiatu berriro."
+
 msgctxt "Layers"
 msgid "Top"
 msgstr "Goia"
@@ -9361,8 +9387,8 @@ msgid "Span"
 msgstr "Span"
 
 # AI Translated
-msgid "Drives every sliced path. Always tool 0 — use Tool 0 Position above to choose which corner of the bed it occupies. It cannot be moved from the grid."
-msgstr "Xerratutako ibilbide guztiak gidatzen ditu. Beti 0 erreminta da — erabili goiko \"0 erremintaren posizioa\" ohearen zein izkina hartzen duen aukeratzeko. Ezin da saretik mugitu."
+msgid "Drives every sliced path. Always tool 1 — use Tool 1 Position above to choose which corner of the bed it occupies. It cannot be moved from the grid."
+msgstr "Xerratutako ibilbide guztiak gidatzen ditu. Beti 1 erreminta da — erabili goiko \"1 erremintaren posizioa\" ohearen zein izkina hartzen duen aukeratzeko. Ezin da saretik mugitu."
 
 # AI Translated
 msgid "Follows the Primary at the firmware level, printing the same paths offset into its own zone."
@@ -13207,6 +13233,9 @@ msgstr "Filamentuaren amaierako G-codea"
 msgid "Wipe tower parameters"
 msgstr "Purgatze-dorrearen parametroak"
 
+msgid "Prime volume"
+msgstr "Primatze-bolumena"
+
 msgid "Multi Filament"
 msgstr "Filamentu anitz"
 
@@ -13805,6 +13834,12 @@ msgctxt "Nozzle flow type"
 msgid "XHF"
 msgstr "XHF"
 
+# AI Translated
+#. TRN Printer settings extruder tab: the extruder's name, e.g. "Extruder 2", and its nozzle flow tag, e.g. "HF".
+#, c-format, boost-format
+msgid "%s: %s"
+msgstr "%s: %s"
+
 msgid "No modifications need to be copied."
 msgstr "Ez dago kopiatu beharreko aldaketarik."
 
@@ -13818,6 +13853,12 @@ msgstr "Aldatu %s-(r)en parametroak"
 #, c-format, boost-format
 msgid "Do you want to modify the following parameters of the %s to that of the %s?"
 msgstr "%s-(r)en ondorengo parametroak %s-(r)enekin ordezkatu nahi dituzu?"
+
+# AI Translated
+#. TRN %1% is the extruder (or nozzle variant) the values are copied from, %2% the list of those they are copied to, as the switch names them, e.g. "T2 HF, T3 HF".
+#, boost-format
+msgid "Do you want to copy the following parameters of %1% to %2%?"
+msgstr "%1%-(r)en ondorengo parametroak %2%-(r)ra kopiatu nahi dituzu?"
 
 msgid "Click to reset current value and attach to the global value."
 msgstr "Egin klik uneko balioa berrezartzeko eta balio globalari lotzeko."
@@ -13967,6 +14008,18 @@ msgid ""
 msgstr ""
 "\n"
 "Aldatutako aurrezarpen-balioak bazter ditzakezu, edo aldatu dituzun balioak proiektu berrira transferitzea aukeratu"
+
+# AI Translated
+msgid "Click the compare button to see the full value."
+msgstr "Egin klik konparatu botoian balio osoa ikusteko."
+
+# AI Translated
+msgid "Process settings"
+msgstr "Prozesuaren ezarpenak"
+
+# AI Translated
+msgid "Compare the full values"
+msgstr "Konparatu balio osoak"
 
 msgid "Extruder count"
 msgstr "Estrusore kopurua"
@@ -14717,10 +14770,6 @@ msgstr "Ireki CA ziurtagiri-fitxategia"
 msgid "HTTPS CA file is optional. It is only needed if you use HTTPS with a self-signed certificate."
 msgstr "HTTPS CA fitxategia aukerakoa da. HTTPS ziurtagiri autosinatuekin erabiltzen baduzu bakarrik behar da."
 
-# AI Translated
-msgid "This system uses HTTPS certificates from the system Certificate Store or Keychain. To use a custom CA file, import it there."
-msgstr "Sistema honek sistemaren Ziurtagiri-biltegiko edo Giltzatako HTTPS ziurtagiriak erabiltzen ditu. CA fitxategi pertsonalizatu bat erabiltzeko, inportatu bertara."
-
 msgid "Printer model"
 msgstr "Inprimagailuaren modeloa"
 
@@ -14738,6 +14787,10 @@ msgstr "Konektatu"
 
 msgid "Manual Setup"
 msgstr "Eskuzko konfigurazioa"
+
+# AI Translated
+msgid "This system uses HTTPS certificates from the system Certificate Store or Keychain. To use a custom CA file, import it there."
+msgstr "Sistema honek sistemaren Ziurtagiri-biltegiko edo Giltzatako HTTPS ziurtagiriak erabiltzen ditu. CA fitxategi pertsonalizatu bat erabiltzeko, inportatu bertara."
 
 msgid "IP and Access Code Verified! You may close the window"
 msgstr "IPa eta sarbide-kodea egiaztatu dira! Leihoa itxi dezakezu"
@@ -15212,13 +15265,13 @@ msgid "Multi-color prints in IDEX/IQEX parallel modes require a Span tool on the
 msgstr "IDEX/IQEX modu paraleloetako kolore anitzeko inprimaketek Span erreminta bat behar dute nagusiaren atarian — hori gabe, moduak ez du atari barruko kolore anitzeko bikoterik adierazten. Murriztu inprimaketa filamentu bakarrera, aldatu Nagusia (Primary) modura, edo ireki inprimagailuaren ezarpenetako IDEX/IQEX moduen editorea eta markatu nagusiaren atariko erreminta bat Span gisa."
 
 # AI Translated
-#. TRN %1% is a list of tools such as "T0/T1", %2% a filament number.
+#. TRN %1% is a list of tools such as "T1/T2", %2% a filament number.
 #, boost-format
 msgid "In this Span mode, colors are printed only by %1%, but filament %2% isn't routed to any tool. Use filaments routed to %1%, or switch this plate to Primary mode."
 msgstr "Span modu honetan, koloreak %1% tresnek soilik inprimatzen dituzte, baina %2%. filamentua ez dago inongo tresnatara bideratuta. Erabili %1% tresnetara bideratutako filamentuak, edo aldatu plaka hau Nagusia (Primary) modura."
 
 # AI Translated
-#. TRN %1% is a list of tools such as "T0/T1", %2% a filament number, %3% a tool number.
+#. TRN %1% is a list of tools such as "T1/T2", %2% a filament number, %3% a tool number.
 #, boost-format
 msgid "In this Span mode, colors are printed only by %1%, but filament %2% is routed to T%3%. Use filaments routed to %1%, or switch this plate to Primary mode."
 msgstr "Span modu honetan, koloreak %1% tresnek soilik inprimatzen dituzte, baina %2%. filamentua T%3% tresnara bideratuta dago. Erabili %1% tresnetara bideratutako filamentuak, edo aldatu plaka hau Nagusia (Primary) modura."
@@ -15300,6 +15353,10 @@ msgid "Prime tower is too close to the clumping detection area. There may be col
 msgstr "Purgatze-dorrea material-metaketa detektatzeko eremutik gertuegi dago. Inprimatzean talkak gerta daitezke."
 
 # AI Translated
+msgid "The extruder printable areas share no common area, so the prime tower cannot be printed.\n"
+msgstr "Estrusoreen inprimatze-eremuek ez dute eremu komunik, beraz purgatze-dorrea ezin da inprimatu.\n"
+
+# AI Translated
 msgid "Prime tower is partially outside the printable area, and it cannot be printed.\n"
 msgstr "Purgatze-dorrea partzialki inprimagarria den eremutik kanpo dago, eta ezin da inprimatu.\n"
 
@@ -15311,6 +15368,21 @@ msgstr "Gomendatutako pitaren tenperatura-tartea baliogabea da. Beheko mugak goi
 
 msgid "If you still want to print, you can enable the option in Preferences / Control / Slicing / Remove mixed temperature restriction."
 msgstr "Hala ere inprimatu nahi baduzu, aukera hau gaitu dezakezu: Hobespenak / Kontrola / Xerratzea / Kendu tenperatura mistoen murrizketa."
+
+msgid "A prime tower requires that all objects have the same layer height."
+msgstr "Purgatze-dorreak objektu guztiek geruza-altuera bera izatea eskatzen du."
+
+msgid "A prime tower requires that all objects are printed over the same number of raft layers."
+msgstr "Purgatze-dorreak objektu guztiak baltsa-geruza kopuru beraren gainean inprimatzea eskatzen du."
+
+msgid "The prime tower is only supported for multiple objects if they are printed with the same support_top_z_distance."
+msgstr "Purgatze-dorrea hainbat objektutarako soilik onartzen da support_top_z_distance bera erabiliz inprimatzen badira."
+
+msgid "A prime tower requires that all objects are sliced with the same layer height."
+msgstr "Purgatze-dorreak objektu guztiak geruza-altuera berarekin xerratzea eskatzen du."
+
+msgid "The prime tower is only supported if all objects have the same variable layer height."
+msgstr "Purgatze-dorrea objektu guztiek geruza-altuera aldakor bera badute soilik onartzen da."
 
 msgid "No extrusions under current settings."
 msgstr "Uneko ezarpenekin ez dago estrusiorik."
@@ -15455,21 +15527,6 @@ msgstr "Purgatze-dorrea ez da onartzen geruza-altuera egokigarria aktibatuta dag
 
 msgid "A prime tower requires any “support gap” to be a multiple of layer height."
 msgstr "Purgatze-dorreak \"euskarri-tarte\" oro geruza-altueraren multiploa izatea eskatzen du."
-
-msgid "A prime tower requires that all objects have the same layer height."
-msgstr "Purgatze-dorreak objektu guztiek geruza-altuera bera izatea eskatzen du."
-
-msgid "A prime tower requires that all objects are printed over the same number of raft layers."
-msgstr "Purgatze-dorreak objektu guztiak baltsa-geruza kopuru beraren gainean inprimatzea eskatzen du."
-
-msgid "The prime tower is only supported for multiple objects if they are printed with the same support_top_z_distance."
-msgstr "Purgatze-dorrea hainbat objektutarako soilik onartzen da support_top_z_distance bera erabiliz inprimatzen badira."
-
-msgid "A prime tower requires that all objects are sliced with the same layer height."
-msgstr "Purgatze-dorreak objektu guztiak geruza-altuera berarekin xerratzea eskatzen du."
-
-msgid "The prime tower is only supported if all objects have the same variable layer height."
-msgstr "Purgatze-dorrea objektu guztiek geruza-altuera aldakor bera badute soilik onartzen da."
 
 msgid "One or more object were assigned an extruder that the printer does not have."
 msgstr "Objektu bati edo gehiagori inprimagailuak ez duen estrusore bat esleitu zaio."
@@ -20224,12 +20281,12 @@ msgid "Number of independent toolheads per gantry along X. 2 for IDEX-style."
 msgstr "Atari bakoitzeko inprimatze-buru independenteen kopurua X ardatzean. 2 IDEX motakoetarako."
 
 # AI Translated
-msgid "Tool 0 Position"
-msgstr "0 erremintaren posizioa"
+msgid "Tool 1 Position"
+msgstr "1 erremintaren posizioa"
 
 # AI Translated
-msgid "Physical position on the bed where tool T0 (index 0) is located. Determines how tool indices map to bed zones. For single-gantry setups (IDEX) only left/right matters; for dual-gantry setups (IQEX) all four corners are selectable (front = lower Y / near the operator, rear = higher Y / back of machine)."
-msgstr "T0 erreminta (0 indizea) ohearen zein posizio fisikotan dagoen. Erreminta-indizeak ohearen eremuekin nola lotzen diren zehazten du. Atari bakarreko konfigurazioetan (IDEX) ezkerra/eskuina soilik da garrantzitsua; atari bikoitzeko konfigurazioetan (IQEX) lau izkinak hauta daitezke (aurrea = Y txikiagoa / operadoretik gertu, atzea = Y handiagoa / makinaren atzealdea)."
+msgid "Physical position on the bed where tool T1 is located. Determines how tool indices map to bed zones. For single-gantry setups (IDEX) only left/right matters; for dual-gantry setups (IQEX) all four corners are selectable (front = lower Y / near the operator, rear = higher Y / back of machine)."
+msgstr "T1 erreminta ohearen zein posizio fisikotan dagoen. Erreminta-indizeak ohearen eremuekin nola lotzen diren zehazten du. Atari bakarreko konfigurazioetan (IDEX) ezkerra/eskuina soilik da garrantzitsua; atari bikoitzeko konfigurazioetan (IQEX) lau izkinak hauta daitezke (aurrea = Y txikiagoa / operadoretik gertu, atzea = Y handiagoa / makinaren atzealdea)."
 
 # AI Translated
 msgid "Nozzle Clearance X"
@@ -21147,9 +21204,6 @@ msgstr "Purgatze-biderkatzailea (modu azkarra)"
 
 msgid "The flush multiplier used in fast purge mode."
 msgstr "Purgatze azkarreko moduan erabiltzen den purgatze-biderkatzailea."
-
-msgid "Prime volume"
-msgstr "Primatze-bolumena"
 
 msgid "This is the volume of material to prime the extruder with on the tower."
 msgstr "Dorrean estrusorea prestatzeko behar den material-bolumena."
@@ -24414,6 +24468,11 @@ msgstr "Time-lapsea"
 
 msgid "Enable IFS"
 msgstr "Gaitu IFS"
+
+# AI Translated
+# Needs human review: Checkbox in the Flashforge send dialog that turns on the Creator 5 firmware's own flow calibration before the print; check the wording against the printer's own name for it.
+msgid "Flow calibration"
+msgstr "Fluxuaren kalibrazioa"
 
 # AI Translated
 #, c-format, boost-format
@@ -28362,6 +28421,18 @@ msgid "Constraints"
 msgstr "Murrizketak"
 
 # AI Translated
+msgid "No constraints yet"
+msgstr "Oraindik ez dago murrizketarik"
+
+# AI Translated
+msgid "Zoom to selection"
+msgstr "Zooma hautapenera"
+
+# AI Translated
+msgid "Delete constraint"
+msgstr "Ezabatu murrizketa"
+
+# AI Translated
 msgid "Feature tree"
 msgstr "Eragiketa-zuhaitza"
 
@@ -28394,10 +28465,6 @@ msgstr "Mugitu behera"
 # AI Translated
 msgid "Show / hide"
 msgstr "Erakutsi / ezkutatu"
-
-# AI Translated
-msgid "Zoom to selection"
-msgstr "Zooma hautapenera"
 
 # AI Translated
 msgid "Check interference — find overlapping bodies"
@@ -28578,6 +28645,12 @@ msgstr[1] "%d askatasun-gradu"
 #, c-format, boost-format
 msgid "Sketch %d"
 msgstr "Krokisa %d"
+
+# AI Translated
+#. TRN %1% is the name of the sketch being edited, as its Feature tree row shows it.
+#, boost-format
+msgid "Editing: %1%   ·   N = look normal to the plane   ·   Confirm or Cancel in the toolbar"
+msgstr "Editatzen: %1%   ·   N = begiratu planoarekiko normalean   ·   Berretsi edo Utzi tresna-barran"
 
 # AI Translated
 #, c-format, boost-format
@@ -29280,8 +29353,8 @@ msgid "  ·  Esc goes back to Select"
 msgstr "  ·  Esc teklak Hautatu tresnara itzultzen du"
 
 # AI Translated
-msgid "  ·  click a constraint badge to remove it"
-msgstr "  ·  egin klik murrizketa-ikur batean hura kentzeko"
+msgid "  ·  click a constraint badge to select it"
+msgstr "  ·  egin klik murrizketa-ikur batean hura hautatzeko"
 
 # AI Translated
 #, c-format, boost-format
@@ -29747,12 +29820,10 @@ msgid "Constraints (%d)"
 msgstr "Murrizketak (%d)"
 
 # AI Translated
-msgid "No constraints yet"
-msgstr "Oraindik ez dago murrizketarik"
-
-# AI Translated
-msgid "Delete constraint"
-msgstr "Ezabatu murrizketa"
+#. TRN Design tab status line. %1% names the selected sketch constraint, e.g. "Horizontal E0·P0 — E0·P1".
+#, boost-format
+msgid "%1% selected — Delete removes it"
+msgstr "%1% hautatuta — Ezabatu teklak kentzen du"
 
 # AI Translated
 msgid "Constraint deleted"

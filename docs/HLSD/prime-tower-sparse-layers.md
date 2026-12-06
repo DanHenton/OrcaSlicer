@@ -209,6 +209,11 @@ read as off rather than compacting or merging in one place and not another.
 - [GLCanvas3D.cpp](../../src/slic3r/GUI/GLCanvas3D.cpp) and
   [PartPlate.cpp](../../src/slic3r/GUI/PartPlate.cpp) draw the compacted tower's
   keep-out outlines live while the user drags.
+- [ArrangeJob.cpp](../../src/slic3r/GUI/Jobs/ArrangeJob.cpp) grows the tower's
+  arrange polygon by the clearance that
+  [Arrange.cpp](../../src/libslic3r/Arrange.cpp) picks for the objects being
+  placed, and Arrange.cpp keeps objects taller than the rod clearance out of its
+  Y span.
 - [Rule tests](../../tests/libslic3r/test_wipe_tower.cpp) cover the gating of
   both settings, the per-layer predicates, the compacted z, the merge rule's run
   flushing, height conservation, the nozzle cap and the first-layer exemption,

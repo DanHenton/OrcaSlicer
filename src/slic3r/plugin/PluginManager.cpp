@@ -1075,6 +1075,11 @@ void PluginManager::load_plugin_impl(const std::string& plugin_key, bool skip_de
 
     clear_plugin_error(plugin_key);
 
+    // Persist only after the plugin is committed as loaded. Lifecycle callbacks are dispatched
+    // asynchronously from worker threads and must not own sidecar persistence.
+    if (!m_shutting_down.load(std::memory_order_acquire))
+        write_loaded_plugin_install_state(plugin_key);
+
     {
         std::lock_guard<std::mutex> lock(m_mutex);
         m_load_errors.erase(plugin_key);
@@ -1128,8 +1133,10 @@ bool PluginManager::unload_plugin(const std::string& plugin_key)
     // Teardown runs outside m_mutex: it calls into Python and must not hold the registry lock.
     plugin_loader::unload(removed);
 
-    // The .install_state.json sidecar is flipped to enabled=false by the on-unload callback
-    // (skipped during shutdown), so the auto-load list survives app exit.
+    // Persist before returning: callers may delete or replace the plugin directory next.
+    if (!m_shutting_down.load(std::memory_order_acquire))
+        mark_plugin_install_state_disabled(plugin_key);
+
     BOOST_LOG_TRIVIAL(info) << "Unloaded plugin: " << plugin_key;
 
     return true;

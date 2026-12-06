@@ -1135,8 +1135,9 @@ msgid "Cut to parts"
 msgstr "In delen knippen"
 
 # AI Translated
-msgid "Reset cutting plane and remove connectors"
-msgstr "Snijvlak terugzetten en verbindingsstukken verwijderen"
+#. TRN: Part assignments are the upper/lower cut groups changed by right-clicking parts.
+msgid "Reset the cutting plane, remove connectors, and clear part assignments."
+msgstr "Snijvlak terugzetten, verbindingsstukken verwijderen en onderdeeltoewijzingen wissen."
 
 # AI Translated
 msgid "Reset Cut"
@@ -9845,6 +9846,29 @@ msgstr ""
 msgid "Error loading shaders"
 msgstr "Fout bij het laden van shaders"
 
+# AI Translated
+#. TRN The OpenGL context could not be made current, so nothing can be drawn in the 3D view.
+msgid "OpenGL could not be activated for the 3D view, so it cannot be shown."
+msgstr "OpenGL kon niet worden geactiveerd voor de 3D-weergave, dus deze kan niet worden getoond."
+
+# AI Translated
+#. TRN %1% is the name of a graphics card or display adapter as Windows reports it, such as "Microsoft Basic Display Adapter".
+#, boost-format
+msgid "The window is on a display driven by \"%1%\"."
+msgstr "Het venster staat op een beeldscherm dat wordt aangestuurd door \"%1%\"."
+
+# AI Translated
+msgid "Make sure the display adapter driving this window's display is enabled and its driver is installed and up to date."
+msgstr "Zorg ervoor dat de beeldschermadapter die het beeldscherm van dit venster aanstuurt is ingeschakeld en dat het stuurprogramma is geïnstalleerd en up-to-date is."
+
+# AI Translated
+msgid "If the computer has more than one graphics card, connecting the monitor to another one may help."
+msgstr "Als de computer meer dan één videokaart heeft, kan het helpen om de monitor op een andere aan te sluiten."
+
+# AI Translated
+msgid "If the problem remains, close any overlay or screen capture software and try again."
+msgstr "Als het probleem blijft bestaan, sluit dan alle overlay- of schermopnamesoftware en probeer het opnieuw."
+
 msgctxt "Layers"
 msgid "Top"
 msgstr "Bovenste"
@@ -10197,9 +10221,8 @@ msgid "Span"
 msgstr "Span"
 
 # AI Translated
-# Needs human review: Unsettled glossary term (⚠) "Tool (printer)": this entry uses "gereedschap"; align it once the term is settled.
-msgid "Drives every sliced path. Always tool 0 — use Tool 0 Position above to choose which corner of the bed it occupies. It cannot be moved from the grid."
-msgstr "Stuurt elk geslicet pad aan. Altijd gereedschap 0 — gebruik Positie gereedschap 0 hierboven om te kiezen welke hoek van het printbed het inneemt. Het kan niet uit het raster worden verplaatst."
+msgid "Drives every sliced path. Always tool 1 — use Tool 1 Position above to choose which corner of the bed it occupies. It cannot be moved from the grid."
+msgstr "Stuurt elk geslicet pad aan. Altijd gereedschap 1 — gebruik Positie gereedschap 1 hierboven om te kiezen welke hoek van het printbed het inneemt. Het kan niet uit het raster worden verplaatst."
 
 # AI Translated
 msgid "Follows the Primary at the firmware level, printing the same paths offset into its own zone."
@@ -14394,6 +14417,9 @@ msgstr "Filament einde G-code"
 msgid "Wipe tower parameters"
 msgstr "Afveegblokparameters"
 
+msgid "Prime volume"
+msgstr "Prime-volume"
+
 # AI Translated
 msgid "Multi Filament"
 msgstr "Multifilament"
@@ -15022,6 +15048,12 @@ msgid "XHF"
 msgstr "XHF"
 
 # AI Translated
+#. TRN Printer settings extruder tab: the extruder's name, e.g. "Extruder 2", and its nozzle flow tag, e.g. "HF".
+#, c-format, boost-format
+msgid "%s: %s"
+msgstr "%s: %s"
+
+# AI Translated
 msgid "No modifications need to be copied."
 msgstr "Er hoeven geen wijzigingen te worden gekopieerd."
 
@@ -15038,6 +15070,12 @@ msgstr "Parameters van %s wijzigen"
 #, c-format, boost-format
 msgid "Do you want to modify the following parameters of the %s to that of the %s?"
 msgstr "Wilt u de volgende parameters van de %s wijzigen naar die van de %s?"
+
+# AI Translated
+#. TRN %1% is the extruder (or nozzle variant) the values are copied from, %2% the list of those they are copied to, as the switch names them, e.g. "T2 HF, T3 HF".
+#, boost-format
+msgid "Do you want to copy the following parameters of %1% to %2%?"
+msgstr "Wilt u de volgende parameters van %1% kopiëren naar %2%?"
 
 msgid "Click to reset current value and attach to the global value."
 msgstr "Klik om de huidige waarde terug te zetten en de globale waarde toe te passen."
@@ -15192,6 +15230,18 @@ msgid ""
 msgstr ""
 "\n"
 "U kunt de gewijzigde waarden van de voorinstelling verwerpen, of ervoor kiezen de gewijzigde waarden over te zetten naar het nieuwe project"
+
+# AI Translated
+msgid "Click the compare button to see the full value."
+msgstr "Klik op de vergelijkknop om de volledige waarde te zien."
+
+# AI Translated
+msgid "Process settings"
+msgstr "Procesinstellingen"
+
+# AI Translated
+msgid "Compare the full values"
+msgstr "De volledige waarden vergelijken"
 
 msgid "Extruder count"
 msgstr "Aantal extruders"
@@ -16006,10 +16056,6 @@ msgid "HTTPS CA file is optional. It is only needed if you use HTTPS with a self
 msgstr "HTTPS CA-bestand is optioneel. Het is alleen nodig als je HTTPS gebruikt met een zelfondertekend certificaat."
 
 # AI Translated
-msgid "This system uses HTTPS certificates from the system Certificate Store or Keychain. To use a custom CA file, import it there."
-msgstr "Dit systeem gebruikt HTTPS-certificaten uit de systeemcertificaatopslag of de sleutelhanger. Importeer een aangepast CA-bestand daar om het te gebruiken."
-
-# AI Translated
 msgid "Printer model"
 msgstr "Printermodel"
 
@@ -16030,6 +16076,10 @@ msgstr "Verbinden"
 # AI Translated
 msgid "Manual Setup"
 msgstr "Handmatig instellen"
+
+# AI Translated
+msgid "This system uses HTTPS certificates from the system Certificate Store or Keychain. To use a custom CA file, import it there."
+msgstr "Dit systeem gebruikt HTTPS-certificaten uit de systeemcertificaatopslag of de sleutelhanger. Importeer een aangepast CA-bestand daar om het te gebruiken."
 
 msgid "IP and Access Code Verified! You may close the window"
 msgstr "IP en toegangscode geverifieerd! U kunt het venster sluiten"
@@ -16536,13 +16586,13 @@ msgstr "Prints in meerdere kleuren in parallelle IDEX/IQEX-modi vereisen een Spa
 
 # AI Translated
 # Needs human review: Unsettled glossary term (⚠) "Tool (printer)": this entry uses "gereedschap"; align it once the term is settled.
-#. TRN %1% is a list of tools such as "T0/T1", %2% a filament number.
+#. TRN %1% is a list of tools such as "T1/T2", %2% a filament number.
 #, boost-format
 msgid "In this Span mode, colors are printed only by %1%, but filament %2% isn't routed to any tool. Use filaments routed to %1%, or switch this plate to Primary mode."
 msgstr "In deze Span-modus wordt alleen met %1% in kleur geprint, maar filament %2% is aan geen enkel gereedschap gekoppeld. Gebruik filamenten die aan %1% zijn gekoppeld, of zet dit printbed in de modus Primair."
 
 # AI Translated
-#. TRN %1% is a list of tools such as "T0/T1", %2% a filament number, %3% a tool number.
+#. TRN %1% is a list of tools such as "T1/T2", %2% a filament number, %3% a tool number.
 #, boost-format
 msgid "In this Span mode, colors are printed only by %1%, but filament %2% is routed to T%3%. Use filaments routed to %1%, or switch this plate to Primary mode."
 msgstr "In deze Span-modus wordt alleen met %1% in kleur geprint, maar filament %2% is gekoppeld aan T%3%. Gebruik filamenten die aan %1% zijn gekoppeld, of zet dit printbed in de modus Primair."
@@ -16630,6 +16680,10 @@ msgid "Prime tower is too close to the clumping detection area. There may be col
 msgstr "De prime toren ligt te dicht bij het gebied voor klontdetectie. Er kunnen botsingen optreden tijdens het printen."
 
 # AI Translated
+msgid "The extruder printable areas share no common area, so the prime tower cannot be printed.\n"
+msgstr "De printbare gebieden van de extruders hebben geen gemeenschappelijk gebied, dus de prime toren kan niet worden geprint.\n"
+
+# AI Translated
 # Needs human review: Unsettled glossary term (⚠) "Prime tower / Wipe tower": this entry uses "prime toren"; align it once the term is settled.
 msgid "Prime tower is partially outside the printable area, and it cannot be printed.\n"
 msgstr "De prime toren ligt gedeeltelijk buiten het printbare gebied en kan niet worden geprint.\n"
@@ -16645,6 +16699,23 @@ msgstr "Ongeldig aanbevolen mondstuktemperatuurbereik. De ondergrens moet lager 
 # AI Translated
 msgid "If you still want to print, you can enable the option in Preferences / Control / Slicing / Remove mixed temperature restriction."
 msgstr "Als u toch wilt printen, kunt u de optie inschakelen via Voorkeuren / Besturing / Slicen / Beperking op gemengde temperaturen opheffen."
+
+msgid "A prime tower requires that all objects have the same layer height."
+msgstr "Een prime toren vereist dat alle objecten dezelfde laaghoogte hebben."
+
+msgid "A prime tower requires that all objects are printed over the same number of raft layers."
+msgstr "Een prime-toren vereist dat alle objecten op hetzelfde aantal raftlagen worden afgedrukt."
+
+# AI Translated
+# Needs human review: Unsettled glossary term (⚠) "Prime tower / Wipe tower": this entry uses "prime toren"; align it once the term is settled.
+msgid "The prime tower is only supported for multiple objects if they are printed with the same support_top_z_distance."
+msgstr "De prime toren wordt bij meerdere objecten alleen ondersteund als ze met dezelfde support_top_z_distance worden geprint."
+
+msgid "A prime tower requires that all objects are sliced with the same layer height."
+msgstr "Een prime toren vereist dat alle objecten met dezelfde laaghoogte gesliced worden."
+
+msgid "The prime tower is only supported if all objects have the same variable layer height."
+msgstr "De prime toren wordt alleen ondersteund als alle objecten dezelfde variabele laaghoogte hebben"
 
 msgid "No extrusions under current settings."
 msgstr "Geen extrusion onder de huidige instellingen"
@@ -16804,23 +16875,6 @@ msgstr "Een prime toren wordt niet ondersteund wanneer adaptieve laaghoogte is i
 
 msgid "A prime tower requires any “support gap” to be a multiple of layer height."
 msgstr "Een prime toren vereist dat elke \"support opening\" een veelvoud van de laaghoogte is."
-
-msgid "A prime tower requires that all objects have the same layer height."
-msgstr "Een prime toren vereist dat alle objecten dezelfde laaghoogte hebben."
-
-msgid "A prime tower requires that all objects are printed over the same number of raft layers."
-msgstr "Een prime-toren vereist dat alle objecten op hetzelfde aantal raftlagen worden afgedrukt."
-
-# AI Translated
-# Needs human review: Unsettled glossary term (⚠) "Prime tower / Wipe tower": this entry uses "prime toren"; align it once the term is settled.
-msgid "The prime tower is only supported for multiple objects if they are printed with the same support_top_z_distance."
-msgstr "De prime toren wordt bij meerdere objecten alleen ondersteund als ze met dezelfde support_top_z_distance worden geprint."
-
-msgid "A prime tower requires that all objects are sliced with the same layer height."
-msgstr "Een prime toren vereist dat alle objecten met dezelfde laaghoogte gesliced worden."
-
-msgid "The prime tower is only supported if all objects have the same variable layer height."
-msgstr "De prime toren wordt alleen ondersteund als alle objecten dezelfde variabele laaghoogte hebben"
 
 # AI Translated
 msgid "One or more object were assigned an extruder that the printer does not have."
@@ -22161,14 +22215,12 @@ msgid "Number of independent toolheads per gantry along X. 2 for IDEX-style."
 msgstr "Aantal onafhankelijke printkoppen per portaal langs X. 2 voor IDEX-opstellingen."
 
 # AI Translated
-# Needs human review: Unsettled glossary term (⚠) "Tool (printer)": this entry uses "gereedschap"; align it once the term is settled.
-msgid "Tool 0 Position"
-msgstr "Positie gereedschap 0"
+msgid "Tool 1 Position"
+msgstr "Positie gereedschap 1"
 
 # AI Translated
-# Needs human review: Unsettled glossary term (⚠) "Tool (printer)": this entry uses "gereedschap"; align it once the term is settled.
-msgid "Physical position on the bed where tool T0 (index 0) is located. Determines how tool indices map to bed zones. For single-gantry setups (IDEX) only left/right matters; for dual-gantry setups (IQEX) all four corners are selectable (front = lower Y / near the operator, rear = higher Y / back of machine)."
-msgstr "Fysieke positie op het printbed waar gereedschap T0 (index 0) zich bevindt. Bepaalt hoe gereedschapsindexen aan zones van het printbed worden gekoppeld. Bij opstellingen met één portaal (IDEX) telt alleen links/rechts; bij opstellingen met twee portalen (IQEX) zijn alle vier de hoeken te kiezen (voor = lagere Y / dicht bij de gebruiker, achter = hogere Y / achterkant van de machine)."
+msgid "Physical position on the bed where tool T1 is located. Determines how tool indices map to bed zones. For single-gantry setups (IDEX) only left/right matters; for dual-gantry setups (IQEX) all four corners are selectable (front = lower Y / near the operator, rear = higher Y / back of machine)."
+msgstr "Fysieke positie op het printbed waar gereedschap T1 zich bevindt. Bepaalt hoe gereedschapsindexen aan zones van het printbed worden gekoppeld. Bij opstellingen met één portaal (IDEX) telt alleen links/rechts; bij opstellingen met twee portalen (IQEX) zijn alle vier de hoeken te kiezen (voor = lagere Y / dicht bij de gebruiker, achter = hogere Y / achterkant van de machine)."
 
 # AI Translated
 msgid "Nozzle Clearance X"
@@ -23169,9 +23221,6 @@ msgstr "Spoelvermenigvuldiger (Snelle modus)"
 # AI Translated
 msgid "The flush multiplier used in fast purge mode."
 msgstr "De spoelvermenigvuldiger die in de snelle spoelmodus wordt gebruikt."
-
-msgid "Prime volume"
-msgstr "Prime-volume"
 
 msgid "This is the volume of material to prime the extruder with on the tower."
 msgstr "Dit is het volume van het materiaal dat de extruder op de prime toren uitwerpt."
@@ -26746,6 +26795,11 @@ msgstr "Time-lapse"
 # AI Translated
 msgid "Enable IFS"
 msgstr "IFS inschakelen"
+
+# AI Translated
+# Needs human review: Checkbox in the Flashforge send dialog that turns on the Creator 5 firmware's own flow calibration before the print; check the wording against the printer's own name for it.
+msgid "Flow calibration"
+msgstr "Flow-kalibratie"
 
 # AI Translated
 #, c-format, boost-format
@@ -31030,6 +31084,18 @@ msgid "Constraints"
 msgstr "Beperkingen"
 
 # AI Translated
+msgid "No constraints yet"
+msgstr "Nog geen beperkingen"
+
+# AI Translated
+msgid "Zoom to selection"
+msgstr "Zoomen naar selectie"
+
+# AI Translated
+msgid "Delete constraint"
+msgstr "Beperking verwijderen"
+
+# AI Translated
 msgid "Feature tree"
 msgstr "Featureboom"
 
@@ -31062,10 +31128,6 @@ msgstr "Omlaag verplaatsen"
 # AI Translated
 msgid "Show / hide"
 msgstr "Tonen / verbergen"
-
-# AI Translated
-msgid "Zoom to selection"
-msgstr "Zoomen naar selectie"
 
 # AI Translated
 msgid "Check interference — find overlapping bodies"
@@ -31246,6 +31308,12 @@ msgstr[1] "%d vrijheidsgraden"
 #, c-format, boost-format
 msgid "Sketch %d"
 msgstr "Schets %d"
+
+# AI Translated
+#. TRN %1% is the name of the sketch being edited, as its Feature tree row shows it.
+#, boost-format
+msgid "Editing: %1%   ·   N = look normal to the plane   ·   Confirm or Cancel in the toolbar"
+msgstr "Bewerken: %1%   ·   N = loodrecht op het vlak kijken   ·   Bevestigen of Annuleren in de werkbalk"
 
 # AI Translated
 #, c-format, boost-format
@@ -31948,8 +32016,8 @@ msgid "  ·  Esc goes back to Select"
 msgstr "  ·  Esc gaat terug naar Selecteren"
 
 # AI Translated
-msgid "  ·  click a constraint badge to remove it"
-msgstr "  ·  klik op een beperkingslabel om het te verwijderen"
+msgid "  ·  click a constraint badge to select it"
+msgstr "  ·  klik op een beperkingslabel om het te selecteren"
 
 # AI Translated
 #, c-format, boost-format
@@ -32415,12 +32483,10 @@ msgid "Constraints (%d)"
 msgstr "Beperkingen (%d)"
 
 # AI Translated
-msgid "No constraints yet"
-msgstr "Nog geen beperkingen"
-
-# AI Translated
-msgid "Delete constraint"
-msgstr "Beperking verwijderen"
+#. TRN Design tab status line. %1% names the selected sketch constraint, e.g. "Horizontal E0·P0 — E0·P1".
+#, boost-format
+msgid "%1% selected — Delete removes it"
+msgstr "%1% geselecteerd — Delete verwijdert het"
 
 # AI Translated
 msgid "Constraint deleted"

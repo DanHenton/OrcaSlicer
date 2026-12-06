@@ -82,6 +82,9 @@
 #include "NetworkPluginDialog.hpp"
 #include "DownloadProgressDialog.hpp"
 
+#include <wx/clipbrd.h>
+#include <wx/dataobj.h>
+
 #ifdef __WINDOWS__
 #ifdef _MSW_DARK_MODE
 #include "dark_mode.hpp"
@@ -2534,6 +2537,59 @@ void PreferencesDialog::create_items()
                                                           "and the same per layer and per object."),
                                                        "export_statistics");
     g_sizer->Add(item_export_statistics);
+
+    //// DEVELOPER > PrintingAPI (agent localhost HTTP; does not change Orca branding)
+    // Bind address stays AppConfig-only (default 127.0.0.1); port/enable/token are editable here.
+    g_sizer->Add(create_item_title(_L("Printing API")), 1, wxEXPAND);
+    g_sizer->Add(create_item_checkbox(
+        _L("Enable Printing API"),
+        _L("Listen for localhost HTTP requests from Cursor / print-repo MCP (unversioned /api paths). Default bind is 127.0.0.1 only."),
+        "printing_api_enabled"));
+    g_sizer->Add(create_item_input(
+        _L("Printing API port"),
+        "",
+        _L("TCP port for Printing API (default 13131; stock orcaslicer MCP plugin uses 13130)"),
+        "printing_api_port",
+        [](wxString) {}));
+    {
+        // Short base62 token: selectable read-only field + Copy (create_item_input is digits-only).
+        const wxString token_tip = _L("Required X-Api-Token header value. Regenerating disconnects existing clients.");
+        wxBoxSizer *token_sizer = create_item_label(_L("Printing API token"), token_tip);
+        const wxString token_wx = wxString::FromUTF8(app_config->get("printing_api_token"));
+        auto *token_ctrl = new wxTextCtrl(m_parent, wxID_ANY, token_wx, wxDefaultPosition,
+            wxSize(FromDIP(140), -1), wxTE_READONLY);
+        token_ctrl->SetForegroundColour(DESIGN_GRAY600_COLOR);
+        token_ctrl->SetFont(::Label::Body_14);
+        token_ctrl->SetToolTip(token_tip);
+        token_sizer->Add(token_ctrl, 0, wxALIGN_CENTER_VERTICAL);
+
+        auto *copy_btn = new Button(m_parent, _L("Copy"));
+        copy_btn->SetStyle(ButtonStyle::Regular, ButtonType::Parameter);
+        copy_btn->SetToolTip(_L("Copy Printing API token to clipboard"));
+        copy_btn->Bind(wxEVT_BUTTON, [token_ctrl](wxCommandEvent &) {
+            wxClipboardLocker lock;
+            if (!lock)
+                return;
+            wxTheClipboard->SetData(new wxTextDataObject(token_ctrl->GetValue()));
+        });
+        token_sizer->Add(copy_btn, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, FromDIP(8));
+        g_sizer->Add(token_sizer);
+
+        g_sizer->Add(create_item_button(
+            _L("Regenerate Printing API token"),
+            _L("Regenerate"),
+            "",
+            _L("Create a new API token and restart the Printing API server."),
+            [token_ctrl]() {
+                const std::string token = AppConfig::generate_printing_api_token();
+                GUI::wxGetApp().app_config->set("printing_api_token", token);
+                GUI::wxGetApp().app_config->save();
+                const wxString token_wx = wxString::FromUTF8(token);
+                token_ctrl->SetValue(token_wx);
+                GUI::wxGetApp().stop_printing_api();
+                GUI::wxGetApp().start_printing_api();
+            }));
+    }
 
     //// DEVELOPER > Experimental Features
     g_sizer->Add(create_item_title(_L("Experimental Features")), 1, wxEXPAND);

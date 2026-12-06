@@ -1143,8 +1143,10 @@ msgstr "Sau khi cắt"
 msgid "Cut to parts"
 msgstr "Cắt thành phần"
 
-msgid "Reset cutting plane and remove connectors"
-msgstr "Đặt lại mặt cắt và xóa connector"
+# AI Translated
+#. TRN: Part assignments are the upper/lower cut groups changed by right-clicking parts.
+msgid "Reset the cutting plane, remove connectors, and clear part assignments."
+msgstr "Đặt lại mặt cắt, xóa connector và bỏ gán phần."
 
 # AI Translated
 msgid "Reset Cut"
@@ -9582,6 +9584,29 @@ msgstr ""
 msgid "Error loading shaders"
 msgstr "Lỗi tải shader"
 
+# AI Translated
+#. TRN The OpenGL context could not be made current, so nothing can be drawn in the 3D view.
+msgid "OpenGL could not be activated for the 3D view, so it cannot be shown."
+msgstr "Không thể kích hoạt OpenGL cho chế độ xem 3D nên không thể hiển thị."
+
+# AI Translated
+#. TRN %1% is the name of a graphics card or display adapter as Windows reports it, such as "Microsoft Basic Display Adapter".
+#, boost-format
+msgid "The window is on a display driven by \"%1%\"."
+msgstr "Cửa sổ đang nằm trên màn hình do \"%1%\" điều khiển."
+
+# AI Translated
+msgid "Make sure the display adapter driving this window's display is enabled and its driver is installed and up to date."
+msgstr "Hãy đảm bảo bộ điều hợp hiển thị điều khiển màn hình của cửa sổ này đã được bật và trình điều khiển của nó đã được cài đặt và cập nhật."
+
+# AI Translated
+msgid "If the computer has more than one graphics card, connecting the monitor to another one may help."
+msgstr "Nếu máy tính có nhiều card đồ họa, việc cắm màn hình vào card khác có thể giúp ích."
+
+# AI Translated
+msgid "If the problem remains, close any overlay or screen capture software and try again."
+msgstr "Nếu sự cố vẫn còn, hãy đóng mọi phần mềm overlay hoặc quay màn hình rồi thử lại."
+
 msgctxt "Layers"
 msgid "Top"
 msgstr "Trên"
@@ -9934,8 +9959,8 @@ msgid "Span"
 msgstr "Span"
 
 # AI Translated
-msgid "Drives every sliced path. Always tool 0 — use Tool 0 Position above to choose which corner of the bed it occupies. It cannot be moved from the grid."
-msgstr "Điều khiển mọi đường chạy đã slice. Luôn là công cụ 0 — dùng Vị trí công cụ 0 ở trên để chọn góc bàn in mà nó chiếm. Không thể di chuyển nó khỏi lưới."
+msgid "Drives every sliced path. Always tool 1 — use Tool 1 Position above to choose which corner of the bed it occupies. It cannot be moved from the grid."
+msgstr "Điều khiển mọi đường chạy đã slice. Luôn là công cụ 1 — dùng Vị trí công cụ 1 ở trên để chọn góc bàn in mà nó chiếm. Không thể di chuyển nó khỏi lưới."
 
 # AI Translated
 msgid "Follows the Primary at the firmware level, printing the same paths offset into its own zone."
@@ -14055,6 +14080,9 @@ msgstr "G-code kết thúc filament"
 msgid "Wipe tower parameters"
 msgstr "Tham số wipe tower"
 
+msgid "Prime volume"
+msgstr "Khối lượng nạp"
+
 # AI Translated
 msgid "Multi Filament"
 msgstr "Nhiều filament"
@@ -14668,6 +14696,12 @@ msgid "XHF"
 msgstr "XHF"
 
 # AI Translated
+#. TRN Printer settings extruder tab: the extruder's name, e.g. "Extruder 2", and its nozzle flow tag, e.g. "HF".
+#, c-format, boost-format
+msgid "%s: %s"
+msgstr "%s: %s"
+
+# AI Translated
 msgid "No modifications need to be copied."
 msgstr "Không có thay đổi nào cần sao chép."
 
@@ -14684,6 +14718,12 @@ msgstr "Sửa tham số của %s"
 #, c-format, boost-format
 msgid "Do you want to modify the following parameters of the %s to that of the %s?"
 msgstr "Bạn có muốn sửa các tham số sau của %s thành tham số của %s không?"
+
+# AI Translated
+#. TRN %1% is the extruder (or nozzle variant) the values are copied from, %2% the list of those they are copied to, as the switch names them, e.g. "T2 HF, T3 HF".
+#, boost-format
+msgid "Do you want to copy the following parameters of %1% to %2%?"
+msgstr "Bạn có muốn sao chép các tham số sau của %1% sang %2% không?"
 
 msgid "Click to reset current value and attach to the global value."
 msgstr "Nhấp để đặt lại giá trị hiện tại và đính kèm với giá trị toàn cục."
@@ -14833,6 +14873,18 @@ msgid ""
 msgstr ""
 "\n"
 "Bạn có thể loại bỏ các giá trị preset bạn đã thay đổi, hoặc chọn chuyển các giá trị đã thay đổi sang dự án mới"
+
+# AI Translated
+msgid "Click the compare button to see the full value."
+msgstr "Nhấn nút so sánh để xem giá trị đầy đủ."
+
+# AI Translated
+msgid "Process settings"
+msgstr "Cài đặt quy trình"
+
+# AI Translated
+msgid "Compare the full values"
+msgstr "So sánh giá trị đầy đủ"
 
 msgid "Extruder count"
 msgstr "Số lượng đầu đùn"
@@ -15639,10 +15691,6 @@ msgstr "Mở file chứng chỉ CA"
 msgid "HTTPS CA file is optional. It is only needed if you use HTTPS with a self-signed certificate."
 msgstr "File CA HTTPS là tùy chọn. Nó chỉ cần thiết nếu bạn sử dụng HTTPS với chứng chỉ tự ký."
 
-# AI Translated
-msgid "This system uses HTTPS certificates from the system Certificate Store or Keychain. To use a custom CA file, import it there."
-msgstr "Hệ thống này sử dụng chứng chỉ HTTPS từ Kho chứng chỉ hệ thống hoặc Keychain. Để dùng file CA tùy chỉnh, hãy nhập nó vào đó."
-
 msgid "Printer model"
 msgstr "Model máy in"
 
@@ -15661,6 +15709,10 @@ msgstr "Kết nối"
 
 msgid "Manual Setup"
 msgstr "Thiết lập thủ công"
+
+# AI Translated
+msgid "This system uses HTTPS certificates from the system Certificate Store or Keychain. To use a custom CA file, import it there."
+msgstr "Hệ thống này sử dụng chứng chỉ HTTPS từ Kho chứng chỉ hệ thống hoặc Keychain. Để dùng file CA tùy chỉnh, hãy nhập nó vào đó."
 
 # AI Translated
 msgid "IP and Access Code Verified! You may close the window"
@@ -16151,13 +16203,13 @@ msgid "Multi-color prints in IDEX/IQEX parallel modes require a Span tool on the
 msgstr "Bản in nhiều màu trong các chế độ song song IDEX/IQEX yêu cầu một công cụ Span trên giàn trục của công cụ chính — nếu không có, chế độ này không khai báo cộng sự in nhiều màu trong cùng giàn trục. Hãy giảm bản in xuống một filament, chuyển sang chế độ Chính, hoặc mở trình chỉnh sửa Chế độ IDEX/IQEX trong cài đặt máy in và đánh dấu một công cụ trên giàn trục của công cụ chính là Span."
 
 # AI Translated
-#. TRN %1% is a list of tools such as "T0/T1", %2% a filament number.
+#. TRN %1% is a list of tools such as "T1/T2", %2% a filament number.
 #, boost-format
 msgid "In this Span mode, colors are printed only by %1%, but filament %2% isn't routed to any tool. Use filaments routed to %1%, or switch this plate to Primary mode."
 msgstr "Trong chế độ Span này, màu chỉ được in bởi %1%, nhưng filament %2% không được định tuyến đến công cụ nào. Hãy dùng các filament được định tuyến đến %1%, hoặc chuyển plate này sang chế độ Chính."
 
 # AI Translated
-#. TRN %1% is a list of tools such as "T0/T1", %2% a filament number, %3% a tool number.
+#. TRN %1% is a list of tools such as "T1/T2", %2% a filament number, %3% a tool number.
 #, boost-format
 msgid "In this Span mode, colors are printed only by %1%, but filament %2% is routed to T%3%. Use filaments routed to %1%, or switch this plate to Primary mode."
 msgstr "Trong chế độ Span này, màu chỉ được in bởi %1%, nhưng filament %2% được định tuyến đến T%3%. Hãy dùng các filament được định tuyến đến %1%, hoặc chuyển plate này sang chế độ Chính."
@@ -16239,6 +16291,10 @@ msgid "Prime tower is too close to the clumping detection area. There may be col
 msgstr "Prime tower ở quá gần vùng phát hiện vón cục, có thể xảy ra va chạm khi in."
 
 # AI Translated
+msgid "The extruder printable areas share no common area, so the prime tower cannot be printed.\n"
+msgstr "Vùng in được của các extruder không có phần chung, nên không thể in prime tower.\n"
+
+# AI Translated
 msgid "Prime tower is partially outside the printable area, and it cannot be printed.\n"
 msgstr "Prime tower nằm một phần ngoài vùng in được, và không thể in.\n"
 
@@ -16253,6 +16309,21 @@ msgstr "Dải nhiệt độ đầu phun khuyến nghị không hợp lệ. Cận
 # AI Translated
 msgid "If you still want to print, you can enable the option in Preferences / Control / Slicing / Remove mixed temperature restriction."
 msgstr "Nếu bạn vẫn muốn in, bạn có thể bật tùy chọn trong Tùy chọn / Điều khiển / Slice / Bỏ hạn chế trộn lẫn nhiệt độ."
+
+msgid "A prime tower requires that all objects have the same layer height."
+msgstr "Prime tower yêu cầu tất cả đối tượng có cùng chiều cao lớp."
+
+msgid "A prime tower requires that all objects are printed over the same number of raft layers."
+msgstr "Prime tower yêu cầu tất cả đối tượng được in trên cùng số lớp bè."
+
+msgid "The prime tower is only supported for multiple objects if they are printed with the same support_top_z_distance."
+msgstr "Prime tower chỉ được hỗ trợ cho nhiều đối tượng nếu chúng được in với cùng support_top_z_distance."
+
+msgid "A prime tower requires that all objects are sliced with the same layer height."
+msgstr "Prime tower yêu cầu tất cả đối tượng được slice với cùng chiều cao lớp."
+
+msgid "The prime tower is only supported if all objects have the same variable layer height."
+msgstr "Prime tower chỉ được hỗ trợ nếu tất cả đối tượng có cùng chiều cao lớp thay đổi."
 
 msgid "No extrusions under current settings."
 msgstr "Không có đùn dưới cài đặt hiện tại."
@@ -16399,21 +16470,6 @@ msgstr "Prime tower không được hỗ trợ khi chiều cao lớp thích ứn
 
 msgid "A prime tower requires any “support gap” to be a multiple of layer height."
 msgstr "Prime tower yêu cầu \"khoảng cách support\" là bội số của chiều cao lớp."
-
-msgid "A prime tower requires that all objects have the same layer height."
-msgstr "Prime tower yêu cầu tất cả đối tượng có cùng chiều cao lớp."
-
-msgid "A prime tower requires that all objects are printed over the same number of raft layers."
-msgstr "Prime tower yêu cầu tất cả đối tượng được in trên cùng số lớp bè."
-
-msgid "The prime tower is only supported for multiple objects if they are printed with the same support_top_z_distance."
-msgstr "Prime tower chỉ được hỗ trợ cho nhiều đối tượng nếu chúng được in với cùng support_top_z_distance."
-
-msgid "A prime tower requires that all objects are sliced with the same layer height."
-msgstr "Prime tower yêu cầu tất cả đối tượng được slice với cùng chiều cao lớp."
-
-msgid "The prime tower is only supported if all objects have the same variable layer height."
-msgstr "Prime tower chỉ được hỗ trợ nếu tất cả đối tượng có cùng chiều cao lớp thay đổi."
 
 msgid "One or more object were assigned an extruder that the printer does not have."
 msgstr "Một hoặc nhiều đối tượng được gán extruder mà máy in không có."
@@ -21364,12 +21420,12 @@ msgid "Number of independent toolheads per gantry along X. 2 for IDEX-style."
 msgstr "Số đầu công cụ độc lập trên mỗi giàn trục theo trục X. 2 cho kiểu IDEX."
 
 # AI Translated
-msgid "Tool 0 Position"
-msgstr "Vị trí công cụ 0"
+msgid "Tool 1 Position"
+msgstr "Vị trí công cụ 1"
 
 # AI Translated
-msgid "Physical position on the bed where tool T0 (index 0) is located. Determines how tool indices map to bed zones. For single-gantry setups (IDEX) only left/right matters; for dual-gantry setups (IQEX) all four corners are selectable (front = lower Y / near the operator, rear = higher Y / back of machine)."
-msgstr "Vị trí vật lý trên bàn in nơi đặt công cụ T0 (chỉ số 0). Xác định cách các chỉ số công cụ ánh xạ đến các vùng trên bàn in. Với thiết lập một giàn trục (IDEX), chỉ trái/phải có ý nghĩa; với thiết lập hai giàn trục (IQEX), có thể chọn cả bốn góc (trước = Y thấp hơn / gần người vận hành, sau = Y cao hơn / phía sau máy)."
+msgid "Physical position on the bed where tool T1 is located. Determines how tool indices map to bed zones. For single-gantry setups (IDEX) only left/right matters; for dual-gantry setups (IQEX) all four corners are selectable (front = lower Y / near the operator, rear = higher Y / back of machine)."
+msgstr "Vị trí vật lý trên bàn in nơi đặt công cụ T1. Xác định cách các chỉ số công cụ ánh xạ đến các vùng trên bàn in. Với thiết lập một giàn trục (IDEX), chỉ trái/phải có ý nghĩa; với thiết lập hai giàn trục (IQEX), có thể chọn cả bốn góc (trước = Y thấp hơn / gần người vận hành, sau = Y cao hơn / phía sau máy)."
 
 # AI Translated
 msgid "Nozzle Clearance X"
@@ -22302,9 +22358,6 @@ msgstr "Hệ số nhân xả (Chế độ nhanh)"
 # AI Translated
 msgid "The flush multiplier used in fast purge mode."
 msgstr "Hệ số nhân xả dùng trong chế độ xả nhanh."
-
-msgid "Prime volume"
-msgstr "Khối lượng nạp"
 
 msgid "This is the volume of material to prime the extruder with on the tower."
 msgstr "Khối lượng vật liệu để nạp extruder trên tower."
@@ -25667,6 +25720,11 @@ msgstr "Timelapse"
 # AI Translated
 msgid "Enable IFS"
 msgstr "Bật IFS"
+
+# AI Translated
+# Needs human review: Checkbox in the Flashforge send dialog that turns on the Creator 5 firmware's own flow calibration before the print; check the wording against the printer's own name for it.
+msgid "Flow calibration"
+msgstr "Hiệu chỉnh lưu lượng"
 
 # AI Translated
 #, c-format, boost-format
@@ -29870,6 +29928,18 @@ msgid "Constraints"
 msgstr "Ràng buộc"
 
 # AI Translated
+msgid "No constraints yet"
+msgstr "Chưa có ràng buộc nào"
+
+# AI Translated
+msgid "Zoom to selection"
+msgstr "Thu phóng đến vùng chọn"
+
+# AI Translated
+msgid "Delete constraint"
+msgstr "Xóa ràng buộc"
+
+# AI Translated
 msgid "Feature tree"
 msgstr "Cây đặc trưng"
 
@@ -29902,10 +29972,6 @@ msgstr "Di chuyển xuống"
 # AI Translated
 msgid "Show / hide"
 msgstr "Hiện / ẩn"
-
-# AI Translated
-msgid "Zoom to selection"
-msgstr "Thu phóng đến vùng chọn"
 
 # AI Translated
 msgid "Check interference — find overlapping bodies"
@@ -30082,6 +30148,12 @@ msgstr[0] "%d bậc tự do"
 #, c-format, boost-format
 msgid "Sketch %d"
 msgstr "Phác thảo %d"
+
+# AI Translated
+#. TRN %1% is the name of the sketch being edited, as its Feature tree row shows it.
+#, boost-format
+msgid "Editing: %1%   ·   N = look normal to the plane   ·   Confirm or Cancel in the toolbar"
+msgstr "Đang chỉnh sửa: %1%   ·   N = nhìn vuông góc với mặt phẳng   ·   Xác nhận hoặc Hủy trên thanh công cụ"
 
 # AI Translated
 #, c-format, boost-format
@@ -30773,8 +30845,8 @@ msgid "  ·  Esc goes back to Select"
 msgstr "  ·  Esc để quay lại Chọn"
 
 # AI Translated
-msgid "  ·  click a constraint badge to remove it"
-msgstr "  ·  nhấn vào nhãn ràng buộc để xóa nó"
+msgid "  ·  click a constraint badge to select it"
+msgstr "  ·  nhấn vào nhãn ràng buộc để chọn"
 
 # AI Translated
 #, c-format, boost-format
@@ -31237,12 +31309,10 @@ msgid "Constraints (%d)"
 msgstr "Ràng buộc (%d)"
 
 # AI Translated
-msgid "No constraints yet"
-msgstr "Chưa có ràng buộc nào"
-
-# AI Translated
-msgid "Delete constraint"
-msgstr "Xóa ràng buộc"
+#. TRN Design tab status line. %1% names the selected sketch constraint, e.g. "Horizontal E0·P0 — E0·P1".
+#, boost-format
+msgid "%1% selected — Delete removes it"
+msgstr "Đã chọn %1% — nhấn Delete để xóa"
 
 # AI Translated
 msgid "Constraint deleted"

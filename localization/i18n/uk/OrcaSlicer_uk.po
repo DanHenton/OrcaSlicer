@@ -1076,8 +1076,10 @@ msgstr "Після вирізування"
 msgid "Cut to parts"
 msgstr "Розрізати на частини"
 
-msgid "Reset cutting plane and remove connectors"
-msgstr "Скиньте площину різання та зніміть зʼєднання"
+# AI Translated
+#. TRN: Part assignments are the upper/lower cut groups changed by right-clicking parts.
+msgid "Reset the cutting plane, remove connectors, and clear part assignments."
+msgstr "Скиньте площину різання, зніміть зʼєднання та очистьте призначення частин."
 
 msgid "Reset Cut"
 msgstr "Скинути розрізання"
@@ -9257,6 +9259,29 @@ msgstr ""
 msgid "Error loading shaders"
 msgstr "Помилка завантаження шейдерів"
 
+# AI Translated
+#. TRN The OpenGL context could not be made current, so nothing can be drawn in the 3D view.
+msgid "OpenGL could not be activated for the 3D view, so it cannot be shown."
+msgstr "Не вдалося активувати OpenGL для 3D-вигляду, тому його неможливо показати."
+
+# AI Translated
+#. TRN %1% is the name of a graphics card or display adapter as Windows reports it, such as "Microsoft Basic Display Adapter".
+#, boost-format
+msgid "The window is on a display driven by \"%1%\"."
+msgstr "Вікно розташоване на дисплеї, яким керує «%1%»."
+
+# AI Translated
+msgid "Make sure the display adapter driving this window's display is enabled and its driver is installed and up to date."
+msgstr "Переконайтеся, що відеоадаптер, який керує дисплеєм цього вікна, увімкнено, а його драйвер встановлено й оновлено."
+
+# AI Translated
+msgid "If the computer has more than one graphics card, connecting the monitor to another one may help."
+msgstr "Якщо в компʼютері кілька відеокарт, може допомогти підключення монітора до іншої."
+
+# AI Translated
+msgid "If the problem remains, close any overlay or screen capture software and try again."
+msgstr "Якщо проблема не зникає, закрийте всі програми накладання або запису екрана й повторіть спробу."
+
 msgctxt "Layers"
 msgid "Top"
 msgstr "Верх"
@@ -9598,8 +9623,8 @@ msgid "Span"
 msgstr "Span"
 
 # AI Translated
-msgid "Drives every sliced path. Always tool 0 — use Tool 0 Position above to choose which corner of the bed it occupies. It cannot be moved from the grid."
-msgstr "Виконує всі нарізані траєкторії. Завжди інструмент 0 — щоб вибрати, який кут столу він займає, використайте «Положення інструмента 0» вище. Його не можна перемістити із сітки."
+msgid "Drives every sliced path. Always tool 1 — use Tool 1 Position above to choose which corner of the bed it occupies. It cannot be moved from the grid."
+msgstr "Виконує всі нарізані траєкторії. Завжди інструмент 1 — щоб вибрати, який кут столу він займає, використайте «Положення інструмента 1» вище. Його не можна перемістити із сітки."
 
 # AI Translated
 msgid "Follows the Primary at the firmware level, printing the same paths offset into its own zone."
@@ -13625,6 +13650,9 @@ msgstr "G-code кінця філаменту"
 msgid "Wipe tower parameters"
 msgstr "Параметри вежі протирання"
 
+msgid "Prime volume"
+msgstr "Основний обʼєм"
+
 # AI Translated
 msgid "Multi Filament"
 msgstr "Кілька філаментів"
@@ -14254,6 +14282,12 @@ msgctxt "Nozzle flow type"
 msgid "XHF"
 msgstr "XHF"
 
+# AI Translated
+#. TRN Printer settings extruder tab: the extruder's name, e.g. "Extruder 2", and its nozzle flow tag, e.g. "HF".
+#, c-format, boost-format
+msgid "%s: %s"
+msgstr "%s: %s"
+
 msgid "No modifications need to be copied."
 msgstr "Немає змін для копіювання."
 
@@ -14269,6 +14303,12 @@ msgstr "Змінити параметри %s"
 #, c-format, boost-format
 msgid "Do you want to modify the following parameters of the %s to that of the %s?"
 msgstr "Бажаєте змінити такі параметри %s на параметри %s?"
+
+# AI Translated
+#. TRN %1% is the extruder (or nozzle variant) the values are copied from, %2% the list of those they are copied to, as the switch names them, e.g. "T2 HF, T3 HF".
+#, boost-format
+msgid "Do you want to copy the following parameters of %1% to %2%?"
+msgstr "Скопіювати такі параметри %1% до %2%?"
 
 msgid "Click to reset current value and attach to the global value."
 msgstr "Натисніть, щоб скинути поточне значення та приєднати його до глобальногозначення."
@@ -14418,6 +14458,18 @@ msgid ""
 msgstr ""
 "\n"
 "Ви можете відкинути попередньо встановлені значення, які ви змінили, або перенести змінені значення до нового проекту"
+
+# AI Translated
+msgid "Click the compare button to see the full value."
+msgstr "Натисніть кнопку порівняння, щоб побачити повне значення."
+
+# AI Translated
+msgid "Process settings"
+msgstr "Налаштування процесу"
+
+# AI Translated
+msgid "Compare the full values"
+msgstr "Порівняти повні значення"
 
 msgid "Extruder count"
 msgstr "Кількість екструдерів"
@@ -15191,10 +15243,6 @@ msgstr "Відкрити файл сертифіката ЦС"
 msgid "HTTPS CA file is optional. It is only needed if you use HTTPS with a self-signed certificate."
 msgstr "Файл HTTPS CA є необов'язковим. Він необхідний лише під час використання HTTPS із сертифікатом."
 
-# AI Translated
-msgid "This system uses HTTPS certificates from the system Certificate Store or Keychain. To use a custom CA file, import it there."
-msgstr "Ця система використовує HTTPS-сертифікати із системного сховища сертифікатів або Keychain. Щоб використати власний файл CA, імпортуйте його туди."
-
 msgid "Printer model"
 msgstr "Модель принтера"
 
@@ -15212,6 +15260,10 @@ msgstr "Підключити"
 
 msgid "Manual Setup"
 msgstr "Ручне налаштування"
+
+# AI Translated
+msgid "This system uses HTTPS certificates from the system Certificate Store or Keychain. To use a custom CA file, import it there."
+msgstr "Ця система використовує HTTPS-сертифікати із системного сховища сертифікатів або Keychain. Щоб використати власний файл CA, імпортуйте його туди."
 
 msgid "IP and Access Code Verified! You may close the window"
 msgstr "IP-адреса та доступний код перевірено! Ви можете закрити вікно"
@@ -15702,13 +15754,13 @@ msgid "Multi-color prints in IDEX/IQEX parallel modes require a Span tool on the
 msgstr "Багатокольоровий друк у паралельних режимах IDEX/IQEX потребує інструмента Span на порталі основного інструмента — без нього режим не визначає партнера для багатокольорового друку в межах порталу. Скоротіть друк до одного філаменту, перейдіть у режим «Основний» або відкрийте редактор режимів IDEX/IQEX у налаштуваннях принтера й позначте інструмент на порталі основного інструмента як Span."
 
 # AI Translated
-#. TRN %1% is a list of tools such as "T0/T1", %2% a filament number.
+#. TRN %1% is a list of tools such as "T1/T2", %2% a filament number.
 #, boost-format
 msgid "In this Span mode, colors are printed only by %1%, but filament %2% isn't routed to any tool. Use filaments routed to %1%, or switch this plate to Primary mode."
 msgstr "У цьому режимі Span кольоровий друк можливий лише на %1%, але філамент %2% не спрямовано на жоден інструмент. Використовуйте філаменти, спрямовані на %1%, або перемкніть цю пластину в режим «Основний»."
 
 # AI Translated
-#. TRN %1% is a list of tools such as "T0/T1", %2% a filament number, %3% a tool number.
+#. TRN %1% is a list of tools such as "T1/T2", %2% a filament number, %3% a tool number.
 #, boost-format
 msgid "In this Span mode, colors are printed only by %1%, but filament %2% is routed to T%3%. Use filaments routed to %1%, or switch this plate to Primary mode."
 msgstr "У цьому режимі Span кольоровий друк можливий лише на %1%, але філамент %2% спрямовано на T%3%. Використовуйте філаменти, спрямовані на %1%, або перемкніть цю пластину в режим «Основний»."
@@ -15796,6 +15848,11 @@ msgid "Prime tower is too close to the clumping detection area. There may be col
 msgstr "Підготовча вежа розташована надто близько до зони виявлення налипання, під час друку можливі зіткнення."
 
 # AI Translated
+# Needs human review: Glossary cell for Prime tower is unsettled; used the catalog's 'Підготовча вежа'.
+msgid "The extruder printable areas share no common area, so the prime tower cannot be printed.\n"
+msgstr "Області друку екструдерів не мають спільної ділянки, тому підготовчу вежу неможливо надрукувати.\n"
+
+# AI Translated
 # Needs human review: Unsettled glossary term (⚠) "Prime tower / Wipe tower": this entry uses "підготовча вежа"; align it once the term is settled.
 msgid "Prime tower is partially outside the printable area, and it cannot be printed.\n"
 msgstr "Підготовча вежа частково виходить за межі області друку, тому її неможливо надрукувати.\n"
@@ -15811,6 +15868,25 @@ msgstr "Некоректний рекомендований діапазон т�
 # AI Translated
 msgid "If you still want to print, you can enable the option in Preferences / Control / Slicing / Remove mixed temperature restriction."
 msgstr "Якщо ви все одно хочете друкувати, можете увімкнути опцію в Параметри / Керування / Нарізка / Зняти обмеження змішаних температур."
+
+msgid "A prime tower requires that all objects have the same layer height."
+msgstr "Підготовча вежа вимагає, щоб усі обʼєкти мали однакову висоту шару"
+
+msgid "A prime tower requires that all objects are printed over the same number of raft layers."
+msgstr "Підготовча вежа вимагає, щоб усі обʼєкти друкувалися на однаковій кількості шарів підкладки"
+
+# AI Translated
+# Needs human review: Unsettled glossary term (⚠) "Prime tower / Wipe tower": this entry uses "підготовча вежа"; align it once the term is settled.
+msgid "The prime tower is only supported for multiple objects if they are printed with the same support_top_z_distance."
+msgstr "Підготовча вежа підтримується для кількох обʼєктів, лише якщо вони друкуються з однаковим support_top_z_distance."
+
+# AI Translated
+# Needs human review: Unsettled glossary term (⚠) "Prime tower / Wipe tower": this entry uses "підготовча вежа"; align it once the term is settled.
+msgid "A prime tower requires that all objects are sliced with the same layer height."
+msgstr "Підготовча вежа вимагає, щоб усі обʼєкти були нарізані з однаковою висотою шару."
+
+msgid "The prime tower is only supported if all objects have the same variable layer height."
+msgstr "Підготовча вежа підтримується лише в тому випадку, якщо всі обʼєкти мають однакову змінну висоту шару"
 
 msgid "No extrusions under current settings."
 msgstr "Немає екструзій під час поточних налаштувань."
@@ -15964,25 +16040,6 @@ msgstr "Підготовча вежа не підтримується при в�
 # Needs human review: Unsettled glossary term (⚠) "Prime tower / Wipe tower": this entry uses "підготовча вежа"; align it once the term is settled.
 msgid "A prime tower requires any “support gap” to be a multiple of layer height."
 msgstr "Підготовча вежа вимагає, щоб «опорний зазор» був кратним висоті шару."
-
-msgid "A prime tower requires that all objects have the same layer height."
-msgstr "Підготовча вежа вимагає, щоб усі обʼєкти мали однакову висоту шару"
-
-msgid "A prime tower requires that all objects are printed over the same number of raft layers."
-msgstr "Підготовча вежа вимагає, щоб усі обʼєкти друкувалися на однаковій кількості шарів підкладки"
-
-# AI Translated
-# Needs human review: Unsettled glossary term (⚠) "Prime tower / Wipe tower": this entry uses "підготовча вежа"; align it once the term is settled.
-msgid "The prime tower is only supported for multiple objects if they are printed with the same support_top_z_distance."
-msgstr "Підготовча вежа підтримується для кількох обʼєктів, лише якщо вони друкуються з однаковим support_top_z_distance."
-
-# AI Translated
-# Needs human review: Unsettled glossary term (⚠) "Prime tower / Wipe tower": this entry uses "підготовча вежа"; align it once the term is settled.
-msgid "A prime tower requires that all objects are sliced with the same layer height."
-msgstr "Підготовча вежа вимагає, щоб усі обʼєкти були нарізані з однаковою висотою шару."
-
-msgid "The prime tower is only supported if all objects have the same variable layer height."
-msgstr "Підготовча вежа підтримується лише в тому випадку, якщо всі обʼєкти мають однакову змінну висоту шару"
 
 msgid "One or more object were assigned an extruder that the printer does not have."
 msgstr "Одному або декільком об’єктам було призначено екструдер, якого принтер не має."
@@ -20978,12 +21035,12 @@ msgid "Number of independent toolheads per gantry along X. 2 for IDEX-style."
 msgstr "Кількість незалежних головок на одному порталі вздовж X. 2 для систем типу IDEX."
 
 # AI Translated
-msgid "Tool 0 Position"
-msgstr "Положення інструмента 0"
+msgid "Tool 1 Position"
+msgstr "Положення інструмента 1"
 
 # AI Translated
-msgid "Physical position on the bed where tool T0 (index 0) is located. Determines how tool indices map to bed zones. For single-gantry setups (IDEX) only left/right matters; for dual-gantry setups (IQEX) all four corners are selectable (front = lower Y / near the operator, rear = higher Y / back of machine)."
-msgstr "Фізичне положення на столі, де розташований інструмент T0 (індекс 0). Визначає, як індекси інструментів відповідають зонам столу. Для систем з одним порталом (IDEX) має значення лише лівий чи правий бік; для систем із двома порталами (IQEX) можна вибрати будь-який із чотирьох кутів (спереду = менший Y / ближче до оператора, ззаду = більший Y / задня частина машини)."
+msgid "Physical position on the bed where tool T1 is located. Determines how tool indices map to bed zones. For single-gantry setups (IDEX) only left/right matters; for dual-gantry setups (IQEX) all four corners are selectable (front = lower Y / near the operator, rear = higher Y / back of machine)."
+msgstr "Фізичне положення на столі, де розташований інструмент T1. Визначає, як індекси інструментів відповідають зонам столу. Для систем з одним порталом (IDEX) має значення лише лівий чи правий бік; для систем із двома порталами (IQEX) можна вибрати будь-який із чотирьох кутів (спереду = менший Y / ближче до оператора, ззаду = більший Y / задня частина машини)."
 
 # AI Translated
 msgid "Nozzle Clearance X"
@@ -21938,9 +21995,6 @@ msgstr "Множник змиву (швидкий режим)"
 
 msgid "The flush multiplier used in fast purge mode."
 msgstr "Множник змиву використовується у режимі швидкого очищення."
-
-msgid "Prime volume"
-msgstr "Основний обʼєм"
 
 msgid "This is the volume of material to prime the extruder with on the tower."
 msgstr "Обʼєм матеріалу для підготовки екструдера на вежі."
@@ -25311,6 +25365,11 @@ msgstr "Таймлапс"
 
 msgid "Enable IFS"
 msgstr "Дозволити IFS"
+
+# AI Translated
+# Needs human review: Checkbox in the Flashforge send dialog that turns on the Creator 5 firmware's own flow calibration before the print; check the wording against the printer's own name for it.
+msgid "Flow calibration"
+msgstr "Калібрування потоку"
 
 # AI Translated
 #, c-format, boost-format
@@ -29357,6 +29416,18 @@ msgid "Constraints"
 msgstr "Обмеження"
 
 # AI Translated
+msgid "No constraints yet"
+msgstr "Обмежень ще немає"
+
+# AI Translated
+msgid "Zoom to selection"
+msgstr "Масштабувати до вибраного"
+
+# AI Translated
+msgid "Delete constraint"
+msgstr "Видалити обмеження"
+
+# AI Translated
 msgid "Feature tree"
 msgstr "Дерево елементів"
 
@@ -29389,10 +29460,6 @@ msgstr "Перемістити вниз"
 # AI Translated
 msgid "Show / hide"
 msgstr "Показати / приховати"
-
-# AI Translated
-msgid "Zoom to selection"
-msgstr "Масштабувати до вибраного"
 
 # AI Translated
 msgid "Check interference — find overlapping bodies"
@@ -29581,6 +29648,12 @@ msgstr[3] "%d ступеня свободи"
 #, c-format, boost-format
 msgid "Sketch %d"
 msgstr "Ескіз %d"
+
+# AI Translated
+#. TRN %1% is the name of the sketch being edited, as its Feature tree row shows it.
+#, boost-format
+msgid "Editing: %1%   ·   N = look normal to the plane   ·   Confirm or Cancel in the toolbar"
+msgstr "Редагування: %1%   ·   N — погляд перпендикулярно до площини   ·   «Підтвердити» або «Скасувати» на панелі інструментів"
 
 # AI Translated
 #, c-format, boost-format
@@ -30305,8 +30378,8 @@ msgid "  ·  Esc goes back to Select"
 msgstr "  ·  Esc — повернутися до вибору"
 
 # AI Translated
-msgid "  ·  click a constraint badge to remove it"
-msgstr "  ·  клацніть значок обмеження, щоб вилучити його"
+msgid "  ·  click a constraint badge to select it"
+msgstr "  ·  клацніть значок обмеження, щоб вибрати його"
 
 # AI Translated
 #, c-format, boost-format
@@ -30778,12 +30851,10 @@ msgid "Constraints (%d)"
 msgstr "Обмеження (%d)"
 
 # AI Translated
-msgid "No constraints yet"
-msgstr "Обмежень ще немає"
-
-# AI Translated
-msgid "Delete constraint"
-msgstr "Видалити обмеження"
+#. TRN Design tab status line. %1% names the selected sketch constraint, e.g. "Horizontal E0·P0 — E0·P1".
+#, boost-format
+msgid "%1% selected — Delete removes it"
+msgstr "%1% вибрано — Delete видаляє його"
 
 # AI Translated
 msgid "Constraint deleted"

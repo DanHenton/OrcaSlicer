@@ -5,6 +5,7 @@
 #include <catch2/catch_message.hpp>
 #include <catch2/matchers/catch_matchers.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
 #include "libslic3r/GCode/GCodeProcessor.hpp"
 #include "libslic3r/GCodeReader.hpp"
 #include "libslic3r/TriangleSelector.hpp"
@@ -85,6 +86,49 @@ TEST_CASE("Painted filaments slice when the display palette is shorter than the 
         second_filament_present |= !layer[1].empty();
     }
     REQUIRE(second_filament_present);
+}
+
+TEST_CASE("Spiral vase mode prints a model painted all over with a filament other than its own", "[MultiFilament]")
+{
+    // Painting the whole cube leaves only filament 2. Painting half of it, or limiting the paint to a band near the
+    // walls, leaves two filaments, which spiral vase can't print. Beam interlocking turns the band off.
+    const bool all_over = GENERATE(true, false);
+    const std::string band_key = GENERATE("", "mmu_segmented_region_max_width", "mmu_segmented_region_interlocking_depth");
+    const bool beam = GENERATE(false, true);
+    CAPTURE(all_over, band_key, beam);
+    auto config = multifilament_config(2, {
+        { "spiral_mode",        1 },
+        { "enable_prime_tower", 0 },
+        { "skirt_loops",        0 },
+        { "brim_type",          "no_brim" },
+        { "gcode_comments",     1 },
+        { "layer_change_gcode", "G92 E0" },
+        { "interlocking_beam",  beam },
+    });
+    if (!band_key.empty())
+        config.set_deserialize_strict(band_key, "1");
+    Print print;
+    Model model;
+    init_print({cube(20)}, print, model, config);
+    ModelVolume *volume = model.objects.front()->volumes.front();
+    TriangleSelector selector(volume->mesh());
+    const int facets = int(volume->mesh().its.indices.size());
+    for (int facet = 0; facet < (all_over ? facets : facets / 2); ++facet)
+        selector.set_facet(facet, EnforcerBlockerType::Extruder2);
+    REQUIRE(volume->mmu_segmentation_facets.set(selector));
+    CHECK(volume->is_mm_painted_everywhere() == all_over);
+    print.apply(model, config);
+
+    const std::string error = print.validate().string;
+    if (!all_over || (!band_key.empty() && !beam)) {
+        CHECK_THAT(error, Catch::Matchers::ContainsSubstring("more than one material"));
+        return;
+    }
+    INFO(error);
+    REQUIRE(error.empty());
+    const std::string gcode = Test::gcode(print);
+    CHECK(tools_for_role(gcode, "perimeter") == std::set<int>{ 1 });
+    CHECK(tools_for_role(gcode, "infill") == std::set<int>{ 1 });
 }
 
 // X where the nozzle sits while each tagged _WAIT_FOR_TEMP_ON_WIPE_TOWER M109 blocks:
@@ -1078,7 +1122,6 @@ TEST_CASE("Multi-extruder slice stays in bounds with a short max_layer_height", 
     REQUIRE_FALSE(print.objects().front()->layers().empty());
 }
 
-
 // Shared IMEX printer geometry: 7 logical extruders across 4 physical heads.
 // physical_extruder_map is only honoured when its length matches the nozzle count
 // (PrintApply feeds effective_physical_extruder_map the nozzle_diameter size), so the
@@ -1499,8 +1542,8 @@ TEST_CASE("An IMEX plate whose filament never routes to the Primary tool is bloc
     const StringObjectException err = print.validate(&warnings);
 
     REQUIRE_FALSE(err.string.empty());
-    CHECK(err.string.find("T0") != std::string::npos);   // the declared primary
-    CHECK(err.string.find("T2") != std::string::npos);   // where the filament actually lives
+    CHECK(err.string.find("T1") != std::string::npos);   // the declared primary
+    CHECK(err.string.find("T3") != std::string::npos);   // where the filament actually lives
 }
 
 // A mixed filament is blended at the nozzle by its component toolheads, which a parallel
@@ -2045,6 +2088,33 @@ TEST_CASE("The prime tower follows an object switching filaments within one appl
         CHECK(print.config().independent_support_layer_height.value != two_filaments);
         CHECK(print.apply(model, config) == PrintBase::APPLY_STATUS_UNCHANGED);
     }
+}
+
+TEST_CASE("The prime tower follows the number of printable copies in a sequential print", "[MultiFilament][Regression]")
+{
+    auto config = multifilament_config(2, {
+        { "print_sequence", "by object" }, { "enable_prime_tower", 1 }, { "outer_wall_filament_id", 2 },
+        { "timelapse_type", 0 }, { "enable_wrapping_detection", 0 }
+    });
+    Print print;
+    Model model;
+    init_print(std::vector<TriangleMesh>{cube(10)}, print, model, config, nullptr, true, 2);
+    REQUIRE(print.objects().size() == 1);
+    REQUIRE(print.num_object_instances() == 2);
+    REQUIRE(print.extruders().size() == 2);
+    CHECK_FALSE(print.has_wipe_tower());
+
+    ModelInstance *copy = model.objects.front()->instances.back();
+    copy->printable = false;
+    print.apply(model, config);
+    REQUIRE(print.num_object_instances() == 1);
+    CHECK(print.has_wipe_tower());
+
+    copy->printable = true;
+    config.set_deserialize_strict("print_sequence", "by layer");
+    print.apply(model, config);
+    REQUIRE(print.num_object_instances() == 2);
+    CHECK(print.has_wipe_tower());
 }
 
 // The tower turns independent_support_layer_height off, which rounds the raft gap up to a whole layer
