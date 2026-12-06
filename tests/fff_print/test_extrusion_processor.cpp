@@ -21,6 +21,7 @@
 #include <cstring>
 #include <functional>
 #include <limits>
+#include <sstream>
 #include "libslic3r/Line.hpp"
 #include "libslic3r/Point.hpp"
 #include <cstddef>

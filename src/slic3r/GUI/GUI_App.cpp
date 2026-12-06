@@ -73,6 +73,8 @@
 #include <miniz.h>
 #include "slic3r/GUI/Monitor.hpp"
 #include "slic3r/GUI/OpenGLManager.hpp"
+#include "slic3r/GUI/Operations/PluginOps.hpp"
+#include "slic3r/GUI/Operations/PreferenceOps.hpp"
 #include "slic3r/GUI/DeviceCore/DevDefs.h"
 #include <optional>
 #include "slic3r/GUI/UserNotification.hpp"
@@ -116,6 +118,11 @@
 #include <wx/localedefs.h>
 #include <wx/eventfilter.h>
 #include <wx/toplevel.h>
+#include <wx/window.h>
+
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 // Localization headers: include libslic3r version first so everything in this file
 // uses the slic3r/GUI version (the macros will take precedence over the functions).
@@ -131,6 +138,7 @@
 #include <iterator>
 #include <exception>
 #include <cstdlib>
+#include <cwchar>
 #include <mutex>
 #include <regex>
 #include <system_error>
@@ -193,6 +201,8 @@
 #include "3DScene.hpp"
 #include "MainFrame.hpp"
 #include "Plater.hpp"
+#include "AgentActivityPanel.hpp"
+#include "RunScriptPanel.hpp"
 #include "GLCanvas3D.hpp"
 #include "EncodedFilament.hpp"
 #include "GeneratedConfig.hpp"
@@ -263,6 +273,7 @@
 #include "slic3r/GUI/Widgets/Button.hpp"
 #include "slic3r/GUI/wxExtensions.hpp"
 #include "slic3r/plugin/host/PluginPages.hpp"
+#include "slic3r/plugin/host/PluginPrinterAssets.hpp"
 #include "slic3r/plugin/host/PluginResourceTextures.hpp"
 #include <wx/defs.h>
 #include "slic3r/GUI/Widgets/WebView.hpp"
@@ -465,19 +476,9 @@ public:
 #endif // !__APPLE__
         )
     {
-		// Some desktop environments ignore splash screen typed window properties
-		// when running the app through Wayland,resulting in the titlebar being shown 
-		// on the splash screen. The code below creates a client-side window decoration
-		// when running on Wayland and then removes that decoration. This ensures every 
-		// environment correctly targets and removes the titlebar for this screen.
-		#if defined(__WXGTK__)
-	        if (Slic3r::GUI::is_running_on_wayland()) {
-	            GtkWidget *empty = gtk_fixed_new();
-	            gtk_widget_set_size_request(empty, 0, 0);
-	            gtk_window_set_titlebar(GTK_WINDOW(GetHandle()), empty);
-	            gtk_window_set_decorated(GTK_WINDOW(GetHandle()), false);
-	        }
-		#endif
+#if defined(__WXGTK__)
+        Slic3r::GUI::remove_wayland_titlebar(this);
+#endif
 		
         this->SetPosition(pos);
         this->CenterOnScreen();
@@ -2856,6 +2857,8 @@ void GUI_App::init_app_config()
     // MainFrame shortcut read the same value; an existing config (true or false) is left untouched.
     if (app_config->get("enable_speed_dial").empty())
         app_config->set_bool("enable_speed_dial", true);
+    if (app_config->get("mcp_port").empty())
+        app_config->set("mcp_port", std::to_string(Mcp::kDefaultPort));
     set_logging_level(Slic3r::level_string_to_boost(app_config->get("log_severity_level")));
 
 }
@@ -2936,9 +2939,13 @@ bool GUI_App::OnInit()
 
 int GUI_App::OnExit()
 {
+    destroy_automation();
     stop_http_server();
     stop_printing_api();
     stop_sync_user_preset();
+    // Also stopped when the main window closes. Its threads read the app config, which ~GUI_App deletes before the updater.
+    if (preset_updater != nullptr)
+        preset_updater->stop();
     if (m_startup_cloud_plugin_fetch_thread.joinable())
         m_startup_cloud_plugin_fetch_thread.join();
 
@@ -2999,6 +3006,9 @@ void GUI_App::CleanUp()
     stop_orca_health_check(m_agent);
     if (m_startup_cloud_plugin_fetch_thread.joinable())
         m_startup_cloud_plugin_fetch_thread.join();
+    // Same reason: the automation runtime and the MCP endpoint start before the first startup dialog, so an
+    // initialization that failed after them never reaches OnExit().
+    destroy_automation();
     wxApp::CleanUp();
 }
 
@@ -3057,10 +3067,7 @@ void GUI_App::init_plugin_gui_wiring()
         if (app->is_closing())
             return;
 
-        app->CallAfter([app] {
-            if (!app->is_closing() && app->m_plugins_dlg)
-                app->m_plugins_dlg->update_plugin_dialog_ui();
-        });
+        app->CallAfter([app] { app->update_plugins_dialog(); });
     };
 
     // why: a newly loaded plugin only adds a selectable agent
@@ -3109,6 +3116,24 @@ void GUI_App::init_plugin_gui_wiring()
     };
 
     plugin_mgr.subscribe_on_unload_callback(PluginHostUi::close_windows_for_plugin);
+    Mcp::install_plugin_tool_caller();
+    // A plugin loaded again may make tool calls again.
+    plugin_mgr.subscribe_on_load_callback([](const std::string& plugin_key) {
+        if (wxTheApp != nullptr)
+            wxGetApp().CallAfter([plugin_key] {
+                if (Mcp::AutomationRuntime* runtime = wxGetApp().automation_if_started())
+                    runtime->plugin_loaded(plugin_key);
+            });
+    });
+    plugin_mgr.subscribe_on_unload_callback([](const std::string& plugin_key) {
+        PluginOperations::instance().remove_plugin(plugin_key);
+        // What the plugin's tool calls left behind (rules, a recording, a held press) ends with it.
+        if (wxTheApp != nullptr)
+            wxGetApp().CallAfter([plugin_key] {
+                if (Mcp::AutomationRuntime* runtime = wxGetApp().automation_if_started())
+                    runtime->end_plugin_scope(plugin_key);
+            });
+    });
     plugin_mgr.subscribe_on_load_callback([refresh_plugins_dialog](const std::string&) { refresh_plugins_dialog(); });
     plugin_mgr.subscribe_on_unload_callback([refresh_plugins_dialog](const std::string&) { refresh_plugins_dialog(); });
     plugin_mgr.subscribe_on_load_callback(NetworkAgentFactory::register_python_plugin);
@@ -3171,37 +3196,58 @@ void GUI_App::init_plugin_gui_wiring()
     plugin_mgr.subscribe_on_unload_callback([refresh_missing_plugin_notifications](const std::string&) { refresh_missing_plugin_notifications(); });
     plugin_mgr.subscribe_on_capability_unload_callback(
         [refresh_missing_plugin_notifications](const PluginCapabilityId&) { refresh_missing_plugin_notifications(); });
-    plugin_mgr.subscribe_on_load_callback([](const std::string& plugin_key) {
+    // A printer asset pack came or went: redraw the bed, which may refer to it. Callbacks can fire on worker
+    // threads, so the redraw runs on the UI thread.
+    auto refresh_bed_for_asset_packs = [](bool packs_changed) {
+        if (!packs_changed || wxTheApp == nullptr || wxGetApp().is_closing())
+            return;
+        wxGetApp().CallAfter([]() {
+            if (wxGetApp().is_closing() || wxGetApp().plater() == nullptr)
+                return;
+            wxGetApp().plater()->set_bed_shape();
+            // A texture-only change does not mark the canvas dirty, so ask for a frame.
+            if (GLCanvas3D* canvas = wxGetApp().plater()->get_current_canvas3D())
+                canvas->request_extra_frame();
+        });
+    };
+    plugin_mgr.subscribe_on_load_callback([refresh_bed_for_asset_packs](const std::string& plugin_key) {
         if (wxTheApp == nullptr || wxGetApp().is_closing())
             return;
         PluginResourceTextures::instance().on_plugin_register(plugin_key);
         Slic3r::GUI::bump_texture_library_generation();
+        refresh_bed_for_asset_packs(PluginPrinterAssets::instance().on_plugin_register(plugin_key));
     });
-    plugin_mgr.subscribe_on_unload_callback([](const std::string& plugin_key) {
+    plugin_mgr.subscribe_on_unload_callback([refresh_bed_for_asset_packs](const std::string& plugin_key) {
         if (wxTheApp == nullptr || wxGetApp().is_closing())
             return;
         PluginResourceTextures::instance().on_plugin_deregister(plugin_key);
         Slic3r::GUI::bump_texture_library_generation();
+        refresh_bed_for_asset_packs(PluginPrinterAssets::instance().on_plugin_deregister(plugin_key));
     });
-    plugin_mgr.subscribe_on_capability_load_callback([](const PluginCapabilityId& capability) {
-        if (capability.type != PluginCapabilityType::ResourceTexture)
-            return;
+    plugin_mgr.subscribe_on_capability_load_callback([refresh_bed_for_asset_packs](const PluginCapabilityId& capability) {
         if (wxTheApp == nullptr || wxGetApp().is_closing())
             return;
-        PluginResourceTextures::instance().on_cap_register(capability);
-        Slic3r::GUI::bump_texture_library_generation();
+        if (capability.type == PluginCapabilityType::ResourceTexture) {
+            PluginResourceTextures::instance().on_cap_register(capability);
+            Slic3r::GUI::bump_texture_library_generation();
+        } else if (capability.type == PluginCapabilityType::ResourcePrinterAsset) {
+            refresh_bed_for_asset_packs(PluginPrinterAssets::instance().on_cap_register(capability));
+        }
     });
-    plugin_mgr.subscribe_on_capability_unload_callback([](const PluginCapabilityId& capability) {
-        if (capability.type != PluginCapabilityType::ResourceTexture)
-            return;
+    plugin_mgr.subscribe_on_capability_unload_callback([refresh_bed_for_asset_packs](const PluginCapabilityId& capability) {
         if (wxTheApp == nullptr || wxGetApp().is_closing())
             return;
-        PluginResourceTextures::instance().on_cap_deregister(capability);
-        Slic3r::GUI::bump_texture_library_generation();
+        if (capability.type == PluginCapabilityType::ResourceTexture) {
+            PluginResourceTextures::instance().on_cap_deregister(capability);
+            Slic3r::GUI::bump_texture_library_generation();
+        } else if (capability.type == PluginCapabilityType::ResourcePrinterAsset) {
+            refresh_bed_for_asset_packs(PluginPrinterAssets::instance().on_cap_deregister(capability));
+        }
     });
     // Packs already loaded before this wiring, or in tests where no callback fires.
     PluginResourceTextures::instance().initial_sweep();
     Slic3r::GUI::bump_texture_library_generation();
+    PluginPrinterAssets::instance().initial_sweep();
 }
 
 bool GUI_App::on_init_inner()
@@ -3212,6 +3258,7 @@ bool GUI_App::on_init_inner()
     // Override wxWidgets' kAEGetURL handler so orcaslicer:// deep links keep
     // working after the wxWidgets 3.3.2 upgrade on macOS (#13119).
     register_mac_deep_link_handler();
+    pause_window_animations_while_screens_sleep();
 #endif
 #if BBL_RELEASE_TO_PUBLIC
     wxLog::SetLogLevel(wxLOG_Message);
@@ -3239,6 +3286,30 @@ bool GUI_App::on_init_inner()
     // TODO: Find workaround for GTK4
 #if defined(__WXGTK20__) || defined(__WXGTK3__)
     g_object_set (gtk_settings_get_default (), "gtk-menu-images", TRUE, NULL);
+#endif
+
+#ifdef __WXGTK3__
+    // ORCA: wx sends no DPI change when the text scaling changes (GNOME "Large Text", text scaling factor, Xft.dpi),
+    // so text is drawn with the new font resolution while every size stays measured with the old one and gets clipped.
+    // Rescale every window as on a DPI change, after GTK has updated the widgets' Pango contexts.
+    g_signal_connect(gtk_settings_get_default(), "notify::gtk-xft-dpi", G_CALLBACK(+[](GObject*, GParamSpec*, gpointer) {
+        wxGetApp().CallAfter([] {
+            if (wxGetApp().is_closing())
+                return;
+            auto rescale = [](auto* win) {
+                win->enable_force_rescale();
+                win->WXNotifyDPIChange(win->scale_factor(), win->scale_factor());
+            };
+            for (wxWindow* win : wxTopLevelWindows) {
+                if (win->IsBeingDeleted())
+                    continue;
+                if (auto* frame = dynamic_cast<DPIFrame*>(win))
+                    rescale(frame);
+                else if (auto* dialog = dynamic_cast<DPIDialog*>(win))
+                    rescale(dialog);
+            }
+        });
+    }), nullptr);
 #endif
 
 #if defined(__WXGTK20__) || defined(__WXGTK3__)
@@ -3285,6 +3356,7 @@ bool GUI_App::on_init_inner()
     // Stop the Orca Cloud health check as OnExit() does, so no request is in flight while exit() tears down.
     wxGetApp().Bind(wxEVT_END_SESSION, [this](wxCloseEvent &e) {
         BOOST_LOG_TRIVIAL(info) << __FUNCTION__ << "received wxEVT_END_SESSION";
+        stop_automation();
         stop_sync_user_preset();
         stop_orca_health_check(m_agent);
         // Before the plugin manager and network module go away.
@@ -3349,6 +3421,26 @@ bool GUI_App::on_init_inner()
 //    wxSystemOptions::SetOption("msw.notebook.themed-background", 0);
 
 //     Slic3r::debugf "wxWidgets version %s, Wx version %s\n", wxVERSION_STRING, wxVERSION;
+    // The command catalog, before anything that runs or lists a command: the automation runtime below and the
+    // Speed Dial's action registry. Then the Python scripts setting's value in force, before the endpoint opens and
+    // the command line's run starts, so that app_state and the first script read it. Each value in force is the
+    // preference, or the command line's flag (--cad, --unrestricted-scripts). The CAD feature's is read here from the
+    // config and the launch parameters, since is_enable_cad_feature() is in a CAD build only.
+    const bool cad_in_force = app_config->get_bool("enable_cad_feature") || (init_params != nullptr && init_params->cad);
+    NativeCommands::build({is_editor() && cad_in_force, is_editor()});
+    Mcp::set_python_scripts_for_run(init_params != nullptr && init_params->unrestricted_scripts);
+    Mcp::apply_python_scripts_setting(*app_config);
+
+    // The MCP endpoint opens before the first startup dialog (the TLS prompt below, the setup wizard)
+    // so an agent can see and answer it; tools that need the main window report not-ready until
+    // post_init() has run. A --run alone starts the runtime without the endpoint.
+    if (init_params != nullptr) {
+        if (init_params->mcp.enable || app_config->get_bool("mcp_enabled"))
+            open_mcp_endpoint();
+        if (!init_params->mcp.run_file.empty())
+            if (Mcp::AutomationRuntime* runtime = automation())
+                Mcp::start_launch_run(*runtime, init_params->mcp);
+    }
     if (is_editor()) {
         std::string msg = Slic3r::Http::tls_global_init();
         std::string ssl_cert_store = app_config->get("tls_accepted_cert_store_location");
@@ -4237,6 +4329,8 @@ bool GUI_App::on_init_network(bool try_backup)
         std::string country_code = app_config->get_country_code();
         m_agent->set_country_code(country_code);
         m_agent->start();
+        // Seed the flag for a restored session, so post_init() can queue its login event.
+        app_config->set_cloud_logged_in(m_agent->is_user_login(ORCA_CLOUD_PROVIDER));
         // Orca: disable Bambu telemetry up-front (before any login) so it never starts.
         check_track_enable();
     }
@@ -4350,6 +4444,9 @@ void GUI_App::set_live_printer_agent(std::shared_ptr<IPrinterAgent> agent)
     }
 
     m_agent->set_printer_agent(agent);
+    // A hostless preset may have resolved to the outgoing agent's selected machine.
+    if (mainframe && app_config->get_bool("use_printer_agents"))
+        mainframe->load_printer_url();
     // Before mainframe is shown this runs from load_current_presets(), right after
     // printer refilled the filament combos; no printer is connected yet, so they would not change
     sidebar().update_all_preset_comboboxes(mainframe == nullptr || mainframe->IsShown());
@@ -4526,6 +4623,11 @@ void GUI_App::select_machine(const std::string& agent_id)
             }
         }
     }
+
+    // Orca: the print dialog blocks a printer whose type differs from the preset's model id, so the
+    // type must be that id, not the model name. A model no vendor profile lists has no id; the
+    // dialog accepts any printer then, and the name stays.
+    const std::string model_id = preset_bundle->printers.get_edited_preset().get_printer_type(preset_bundle);
 
     // If machine doesn't exist, create it first. The Orca agent never connects, so an entry saved
     // under it holds no binding; re-insert it for the active agent, whose machine list can't see
@@ -5030,7 +5132,7 @@ void GUI_App::recreate_GUI(const wxString &msg_name)
     BOOST_LOG_TRIVIAL(info) << __FUNCTION__ << "recreate_GUI enter";
     m_is_recreating_gui = true;
 
-    // The palette injects its translated strings once, at creation; drop the cached dialog so the
+    // The Speed Dial injects its translated strings once, at creation; drop the cached dialog so the
     // next open rebuilds it in the current locale (and can't outlive the old mainframe).
     if (m_speed_dial_dialog) {
         m_speed_dial_dialog->Destroy();
@@ -5091,6 +5193,12 @@ void GUI_App::recreate_GUI(const wxString &msg_name)
     update_publish_status();
 
     m_is_recreating_gui = false;
+    if (m_automation)
+        m_automation->resume();
+    if (m_run_script_panel)
+        m_run_script_panel->main_window_rebuilt();
+    if (m_agent_activity_panel)
+        m_agent_activity_panel->main_window_rebuilt();
 
     BOOST_LOG_TRIVIAL(info) << __FUNCTION__ << "recreate_GUI exit";
 }
@@ -5245,15 +5353,25 @@ void GUI_App::force_menu_update()
 #endif //_MSW_DARK_MODE
 #endif //__WINDOWS__
 
+#if defined(_MSW_DARK_MODE) && defined(__WINDOWS__)
+static BOOL CALLBACK retheme_tooltip_window(HWND hwnd, LPARAM)
+{
+    wchar_t class_name[32] = {};
+    if (GetClassNameW(hwnd, class_name, int(std::size(class_name))) != 0 &&
+        std::wcscmp(class_name, L"tooltips_class32") == 0)
+        NppDarkMode::SetDarkExplorerTheme(hwnd);
+    return TRUE;
+}
+#endif
+
 void GUI_App::force_colors_update()
 {
 #ifdef _MSW_DARK_MODE
 #ifdef __WINDOWS__
     NppDarkMode::SetDarkMode(dark_mode());
-#if wxVERSION_NUMBER < 3300
-    if (WXHWND wxHWND = wxToolTip::GetToolTipCtrl())
-        NppDarkMode::SetDarkExplorerTheme((HWND)wxHWND);
-#endif
+
+    // Retheme existing native tooltips after switching light/dark mode.
+    EnumThreadWindows(GetCurrentThreadId(), retheme_tooltip_window, 0);
     NppDarkMode::SetDarkTitleBar(mainframe->GetHWND());
 
 
@@ -5316,7 +5434,7 @@ void GUI_App::load_project(wxWindow *parent, wxString& input_file) const
     input_file.Clear();
     wxFileDialog dialog(parent ? parent : GetTopWindow(),
         _L("Choose one file (3MF):"),
-        app_config->get_last_dir(), "",
+        from_u8(app_config->get_last_dir()), "",
         file_wildcards(FT_PROJECT), wxFD_OPEN | wxFD_FILE_MUST_EXIST);
 
     if (dialog.ShowModal() == wxID_OK)
@@ -5355,7 +5473,7 @@ void GUI_App::load_gcode(wxWindow* parent, wxString& input_file) const
     input_file.Clear();
     wxFileDialog dialog(parent ? parent : GetTopWindow(),
         _L("Choose one file (GCODE/3MF):"),
-        app_config->get_last_dir(), "",
+        from_u8(app_config->get_last_dir()), "",
         file_wildcards(FT_GCODE), wxFD_OPEN | wxFD_FILE_MUST_EXIST);
 
     if (dialog.ShowModal() == wxID_OK)
@@ -5480,6 +5598,7 @@ void GUI_App::request_user_logout(const std::string& provider/* = ORCA_CLOUD_PRO
 {
     if (m_agent && m_agent->is_user_login(provider)) {
         m_agent->user_logout(true, provider);
+        app_config->set_cloud_logged_in(m_agent->is_user_login(ORCA_CLOUD_PROVIDER));
 
         if (provider == get_printer_cloud_provider()) {
             m_agent->set_user_selected_machine("");
@@ -5574,7 +5693,8 @@ std::string GUI_App::handle_web_request(std::string cmd)
                 });
                 return "";
             }
-            if (app_config->get_stealth_mode() && stealth_blocked_login_commands.count(command_str)) {
+            // The setting only: an unfinished wizard must not block sign-in.
+            if (app_config->get_stealth_mode_setting() && stealth_blocked_login_commands.count(command_str)) {
                 CallAfter([this, command_str] {
                     MessageDialog dlg(mainframe,
                         _L("You are currently in Stealth Mode. To log into the Cloud, you need to disable Stealth Mode first."),
@@ -6199,6 +6319,8 @@ void GUI_App::on_cloud_web_session_minted(const std::string& state, uint64_t gen
 void GUI_App::on_user_login_handle(wxCommandEvent &evt)
 {
     if (!m_agent) { return; }
+    // Must precede the stealth check below.
+    app_config->set_cloud_logged_in(m_agent->is_user_login(ORCA_CLOUD_PROVIDER));
     if (app_config->get_stealth_mode()) {
         BOOST_LOG_TRIVIAL(info) << __FUNCTION__ << ": stealth mode enabled, skipping cloud connection";
         return;
@@ -8007,7 +8129,12 @@ void GUI_App::check_bundle_updates()
 bool GUI_App::unsubscribe_bundle(const std::string& id)
 {
     auto orca_agent = std::dynamic_pointer_cast<OrcaCloudServiceAgent>(m_agent->get_cloud_agent());
-    return orca_agent->unsubscribe_bundle(id);
+    if (!orca_agent->unsubscribe_bundle(id))
+        return false;
+    // The local copy is removed by the sync loop's next subscriptions fetch, which nothing else asks for while the
+    // Preset Bundle dialog is open.
+    request_subscriptions_fetch();
+    return true;
 }
 
 void GUI_App::start_sync_user_preset(bool with_progress_dlg)
@@ -8132,24 +8259,37 @@ void GUI_App::start_sync_user_preset(bool with_progress_dlg)
             std::unordered_set<std::string> bundles_synced;
 
             std::unordered_set<std::string> known_available_updates;
+            // Local to this thread, so a restarted sync (Sync Presets) fetches the subscribed bundles straight away.
+            OrcaCloudServiceAgent::SubscriptionFetchSchedule subscriptions_fetch;
 
             bool update_available = false;
-            // Sync once immediately, then every 60 seconds.
             while (!t.expired()) {
                 ++tick_tock;
-                // Sync once immediately, then every 60s, or right away when a force-push or a preset migration asked
-                // for it. The request is consumed on every tick, so one made before a scheduled pass is served by it
-                // instead of running a second pass straight after.
+                // Push user presets once immediately, then every 60s, or right away when a force-push or a preset
+                // migration asked for it. The request is consumed on every tick, so one made before a scheduled pass is
+                // served by it instead of running a second pass straight after.
                 const bool push_now = m_sync_user_presets_now.exchange(false, std::memory_order_acq_rel);
-                if (tick_tock % 120 == 0 || push_now) {
-                    tick_tock = 0;
+                const bool push_due = tick_tock % 120 == 0 || push_now;
+                // Fetch the subscribed bundles on their own schedule (see SubscriptionFetchSchedule). A request made
+                // while a fetch is running is kept for the next pass.
+                if (m_subscriptions_fetch_requested.exchange(false, std::memory_order_acq_rel))
+                    subscriptions_fetch.request();
+                const auto now = std::chrono::steady_clock::now();
+                // Only due when this pass can serve it: signed out or without a preset bundle the request stays
+                // pending and the loop sleeps instead of consuming it and spinning.
+                const bool fetch_due = m_agent && m_agent->is_user_login() && preset_bundle && orca_agent &&
+                                       subscriptions_fetch.due(now);
+                if (push_due || fetch_due) {
+                    if (push_due)
+                        tick_tock = 0;
                     if (m_agent) {
                         if (!m_agent->is_user_login()) {
                             continue;
                         }
-                        //sync preset
                         if (!preset_bundle) continue;
-
+                    }
+                    //sync preset
+                    if (m_agent && push_due) {
                         int total_count = 0;
                         sync_count = preset_bundle->prints.get_user_presets(preset_bundle, presets_to_sync);
 
@@ -8204,8 +8344,11 @@ void GUI_App::start_sync_user_preset(bool with_progress_dlg)
                     }
 
                     // sync subscribed bundles, if orca
-                    if (orca_agent)
+                    if (fetch_due)
                     {
+                        // Recorded as the attempt starts, after the checks above: a skipped pass keeps the request,
+                        // and a failed fetch waits for the next slot instead of every half-second tick.
+                        subscriptions_fetch.note_attempt(std::chrono::steady_clock::now());
                         bundles_to_sync.clear();
                         bundles_synced.clear();
                         std::vector<std::string> not_found;
@@ -8968,6 +9111,9 @@ void GUI_App::update_mode()
         mainframe->m_param_dialog->panel()->update_mode();
     if (PrinterWebView* view = PrinterWebView::if_built())
         view->update_mode();
+    if (MonitorPanel* monitor = MonitorPanel::if_built())
+        if (PrinterWebView* view = monitor->web_view())
+            view->update_mode();
     if (WebViewPanel* home = WebViewPanel::if_built())
         home->update_mode();
 
@@ -8991,6 +9137,9 @@ void GUI_App::update_internal_development() {
         home->update_mode();
     if (PrinterWebView* view = PrinterWebView::if_built())
         view->update_mode();
+    if (MonitorPanel* monitor = MonitorPanel::if_built())
+        if (PrinterWebView* view = monitor->web_view())
+            view->update_mode();
 }
 
 void GUI_App::show_ip_address_enter_dialog(wxString title)
@@ -9117,25 +9266,20 @@ void GUI_App::notify_plugin_permissions_changed(const std::string& plugin_key)
     m_plugins_dlg->refresh_permissions_if_visible();
 }
 
-void GUI_App::refresh_plugins()
+Ops::RefreshTicket GUI_App::refresh_plugins()
 {
-    // The metadata refresh blocks on disc discovery and a cloud round-trip, so run it on a worker
-    // and report completion through the notification manager -- the speed dial needs no dialog.
-    std::thread([]() {
-        wxString error;
-        bool unknown_error = false;
-        try {
-            refresh_plugin_metadata_blocking(/*fetch_cloud=*/true);
-        } catch (const std::exception& ex) {
-            error = from_u8(ex.what());
-        } catch (...) {
-            unknown_error = true; // translated in CallAfter: wx translation isn't safe off the UI thread
-        }
+    // The metadata refresh blocks on disc discovery and a cloud round-trip, so it runs off the UI thread, after
+    // the refreshes asked for before it, and the notification manager reports its end -- the speed dial needs no
+    // dialog.
+    return Ops::start_plugin_refresh([](const std::string& what, bool unknown_error) {
+        // An unknown failure's text is translated in CallAfter: wx translation isn't safe off the UI thread.
+        const wxString error = from_u8(what);
         if (!wxTheApp)
             return;
         wxTheApp->CallAfter([error, unknown_error]() {
             if (wxGetApp().is_closing())
                 return;
+            wxGetApp().update_plugins_dialog();
             Plater* plater = wxGetApp().plater();
             if (plater == nullptr)
                 return;
@@ -9150,31 +9294,13 @@ void GUI_App::refresh_plugins()
                     NotificationManager::NotificationLevel::ErrorNotificationLevel,
                     into_u8(wxString::Format(_L("Failed to refresh plugins: %s"), unknown_error ? _L("Unknown error") : error)));
         });
-    }).detach();
+    });
 }
 
-void GUI_App::install_local_plugin()
+void GUI_App::update_plugins_dialog()
 {
-    if (mainframe == nullptr)
-        return;
-
-    wxFileDialog dialog(mainframe, _L("Select plugin package"), wxEmptyString, wxEmptyString, _L("Plugin files (*.py;*.whl)|*.py;*.whl"),
-                        wxFD_OPEN | wxFD_FILE_MUST_EXIST);
-    if (dialog.ShowModal() != wxID_OK)
-        return;
-
-    wxString message;
-    const bool ok = install_local_plugin_package(boost::filesystem::path(dialog.GetPath().ToUTF8().data()), mainframe, message);
-    if (message.IsEmpty())
-        return; // user cancelled the overwrite prompt
-
-    Plater* plater = this->plater();
-    if (plater == nullptr)
-        return;
-    plater->get_notification_manager()->push_notification(
-        NotificationType::CustomNotification,
-        ok ? NotificationManager::NotificationLevel::RegularNotificationLevel : NotificationManager::NotificationLevel::ErrorNotificationLevel,
-        into_u8(message));
+    if (!is_closing() && m_plugins_dlg != nullptr)
+        m_plugins_dlg->update_plugin_dialog_ui();
 }
 
 void GUI_App::open_terminal_dialog()
@@ -9243,14 +9369,9 @@ void GUI_App::open_preferences() { open_preferences(PreferencesTab::General); }
 void GUI_App::open_preferences(PreferencesTab tab, const std::string& highlight_option)
 {
     // Render settings the canvas reads every frame; a change needs one redraw to show.
-    static constexpr const char* opengl_render_setting_keys[] = {
-        SETTING_OPENGL_FXAA_ENABLED, SETTING_OPENGL_FPS_CAP, SETTING_OPENGL_SHOW_FPS_OVERLAY, SETTING_OPENGL_SHOW_RENDER_TIMINGS,
-        SETTING_OPENGL_SCENE_CACHE, SETTING_OPENGL_SKIP_IDENTICAL_FRAMES, SETTING_OPENGL_REALISTIC_SHADOWS,
-        SETTING_OPENGL_REALISTIC_GLOSS, SETTING_OPENGL_OUTLINE_PERSISTENT, SETTING_OPENGL_OUTLINE_COLOR,
-        SETTING_OPENGL_SELECTION_OUTLINE_COLOR
-    };
+    const std::vector<std::string>& opengl_render_setting_keys = Ops::canvas_preferences();
     std::vector<std::string> previous_opengl_render_settings;
-    for (const char* key : opengl_render_setting_keys)
+    for (const std::string& key : opengl_render_setting_keys)
         previous_opengl_render_settings.emplace_back(app_config->get(key));
 
     bool need_recreate_gui = false;
@@ -9323,7 +9444,7 @@ void GUI_App::open_preferences(PreferencesTab tab, const std::string& highlight_
             return;
         }
         // Built-in Speed Dial command titles are copied from the catalog at init and don't follow a
-        // live locale switch; rebuild them in the new language before the GUI (and palette) rebuilds.
+        // live locale switch; rebuild them in the new language before the GUI and the Speed Dial rebuild.
         m_action_registry->relocalize_builtins();
     }
 
@@ -9430,6 +9551,16 @@ void GUI_App::apply_keeped_preset_modifications()
     load_current_presets(false);
 }
 
+void GUI_App::discard_current_preset_changes()
+{
+    PrinterTechnology printer_technology = preset_bundle->printers.get_edited_preset().printer_technology();
+    for (const Tab* const tab : tabs_list) {
+        if (tab->supports_printer_technology(printer_technology) && tab->current_preset_is_dirty())
+            tab->m_presets->discard_current_changes();
+    }
+    load_current_presets(false);
+}
+
 // This is called when creating new project or load another project
 // OR close ConfigWizard
 // to ask the user what should we do with unsaved changes for presets.
@@ -9447,20 +9578,8 @@ bool GUI_App::check_and_keep_current_preset_changes(const wxString& caption, con
         if (!no_need_change && dlg.ShowModal() == wxID_CANCEL)
             return false;
 
-        auto reset_modifications = [this]() {
-            //if (is_called_from_configwizard)
-            //    return; // no need to discared changes. It will be done fromConfigWizard closing
-
-            PrinterTechnology printer_technology = preset_bundle->printers.get_edited_preset().printer_technology();
-            for (const Tab* const tab : tabs_list) {
-                if (tab->supports_printer_technology(printer_technology) && tab->current_preset_is_dirty())
-                    tab->m_presets->discard_current_changes();
-            }
-            load_current_presets(false);
-        };
-
         if (dlg.discard() || no_need_change)
-            reset_modifications();
+            discard_current_preset_changes();
         else  // save selected changes
         {
             //BBS: add project embedded preset relate logic
@@ -9479,7 +9598,7 @@ bool GUI_App::check_and_keep_current_preset_changes(const wxString& caption, con
                 //    text += "\n\n" + _L("All modifications will be discarded for new project.");
 
                 //MessageDialog(nullptr, text).ShowModal();
-                reset_modifications();
+                discard_current_preset_changes();
             }
             else if (dlg.transfer_changes() && (dlg.has_unselected_options() || is_called_from_configwizard)) {
                 // execute this part of code only if not all modifications are keeping to the new project
@@ -9570,24 +9689,12 @@ void GUI_App::load_current_presets(bool active_preset_combox/*= false*/, bool ch
 
     auto& edited_printer_preset = preset_bundle->printers.get_edited_preset();
     PrinterTechnology printer_technology = edited_printer_preset.printer_technology();
-    // ORCA: Sync filament count with the printer's nozzle count before loading presets for multi-tool printers.
-    // This ensures filament_presets vector is properly sized when combo boxes are created/updated.
-    if (printer_technology == ptFFF && !edited_printer_preset.config.opt_bool("single_extruder_multi_material")) {
-        auto* nozzle_diameter = edited_printer_preset.config.option<ConfigOptionFloats>("nozzle_diameter");
-        if (nozzle_diameter) {
-            // Mixed-color slots are virtual filaments kept at the tail of the list, so they have no
-            // nozzle of their own and the count has to allow for them. Only ever grow: this sizes
-            // the list so the combo boxes have something to bind to, and set_num_filaments() trims
-            // at the raw tail, so shrinking here would eat the mixes rather than the surplus
-            // physical slots. A list longer than the nozzle count is a state the app reaches
-            // legitimately - raising the extruder count and not saving the printer preset leaves
-            // exactly that on the next start - and losing the project's mixes to it is worse than
-            // carrying a filament the printer has no nozzle for until the count is next changed.
-            const size_t target = nozzle_diameter->values.size() + preset_bundle->num_mixed_filaments();
-            if (target > preset_bundle->filament_presets.size())
-                preset_bundle->set_num_filaments(target);
-        }
-    }
+    // ORCA: filament slots are independent of the printer's nozzle count. A printer may run fewer
+    // materials than it has extruders (an unused tool) or more (several materials feeding one
+    // path, e.g. an AMS behind a single nozzle), so do not grow the list to the nozzle count here.
+    // Only ensure the FFF combo boxes have one slot to bind to.
+    if (printer_technology == ptFFF)
+        preset_bundle->update_filament_count();
 	this->plater()->set_printer_technology(printer_technology);
     for (Tab *tab : tabs_list)
 		if (tab->supports_printer_technology(printer_technology)) {
@@ -9601,8 +9708,8 @@ void GUI_App::load_current_presets(bool active_preset_combox/*= false*/, bool ch
 			if (active_preset_combox)
 				tab->reactive_preset_combo_box();
 		}
-    // Preset loading can resize the filament list without an extruder-count change event.
-    // Refresh the controls even when the list already matches the printer's nozzle count.
+    // Preset loading can resize the filament list without an extruder-count change event, and the
+    // slot count is no longer tied to the nozzle count, so always refresh the controls.
     if (printer_technology == ptFFF)
         this->plater()->on_filament_count_change(preset_bundle->filament_presets.size());
 

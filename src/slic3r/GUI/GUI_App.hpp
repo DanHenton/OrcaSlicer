@@ -23,6 +23,8 @@
 #include "libslic3r/PresetBundle.hpp"
 #include "libslic3r_version.h"
 #include "slic3r/GUI/UserNotification.hpp"
+#include "slic3r/GUI/GUI_Init.hpp"
+#include "slic3r/GUI/Mcp/AutomationRuntimePtr.hpp"
 #include "slic3r/Utils/CloudDeleteQueue.hpp"
 #include "slic3r/Utils/CloudProvider.hpp"
 #include "libslic3r/Point.hpp"
@@ -98,12 +100,17 @@ class ObjectSettings;
 class ObjectList;
 class ObjectLayers;
 class Plater;
+class AgentActivityPanel;
+class RunScriptPanel;
 class ParamsPanel;
 class NotificationManager;
 class Downloader;
 struct GUI_InitParams;
 class ParamsDialog;
 class HMSQuery;
+namespace Ops {
+class RefreshTicket;
+}
 class ModelMallDialog;
 class PingCodeBindDialog;
 class PresetBundleDialog;
@@ -365,6 +372,7 @@ private:
     std::atomic<bool>    m_restart_sync_pending {false};
     std::atomic<bool>    m_sync_user_preset_dlg_active {false}; // a manual "Sync Presets" progress dialog is on screen (see restart_sync_user_preset)
     std::atomic<bool>    m_sync_user_presets_now {false}; // request the sync loop to push user presets on its next tick
+    std::atomic<bool>    m_subscriptions_fetch_requested {false}; // focus, the cloud pane or an unsubscribe asked the sync loop to fetch the subscribed bundles; requests coalesce and one fetch runs at most a minute
     bool                 m_user_preset_pull_pending {false}; // set when a sync thread starts, cleared once its pull is applied; a failed pull or a stopped sync leaves it set
     bool                 m_legacy_filament_check_due {false}; // the startup check waits for that pull
     bool                 m_legacy_filament_check_running {false}; // a check is in progress, its dialog may be open
@@ -396,9 +404,16 @@ public:
     int             OnExit() override;
     void            CleanUp() override;
     bool            initialized() const { return m_initialized; }
+    // A --run launch, whose replay or script owns the session: the questions that are a person's, such as restoring
+    // their unsaved project, wait for their next launch.
+    bool launched_for_run() const { return this->init_params != nullptr && !this->init_params->mcp.run_file.empty(); }
     inline bool     is_enable_multi_machine() { return this->app_config&& this->app_config->get("enable_multi_machine") == "true"; }
 #ifdef SLIC3R_CAD
-    inline bool     is_enable_cad_feature() { return this->app_config && this->app_config->get_bool("enable_cad_feature"); }
+    // the saved preference
+    bool cad_feature_setting() const { return this->app_config && this->app_config->get_bool("enable_cad_feature"); }
+    // in force: the preference, or --cad for this run
+    bool is_enable_cad_feature() const { return cad_feature_setting() || cad_feature_set_for_run(); }
+    bool cad_feature_set_for_run() const { return this->init_params != nullptr && this->init_params->cad; }
     inline bool     is_auto_close_sketch_loops() { return !this->app_config
         || this->app_config->get_bool("auto_close_sketch_loops"); }
 #endif
@@ -641,6 +656,9 @@ public:
     void            start_sync_user_preset(bool with_progress_dlg = false);
     void            stop_sync_user_preset();
     void            restart_sync_user_preset();
+    // Ask the sync loop to fetch the subscribed bundles, so a bundle subscribed on the web or in the cloud pane shows up
+    // when the user comes back. The loop fetches at most once a minute.
+    void            request_subscriptions_fetch() { m_subscriptions_fetch_requested.store(true, std::memory_order_release); }
     // Resolve a cloud sync 409 by force-pushing the conflicting preset: clears the "hold"
     // state the conflict left behind and queues it to be re-uploaded with force=true.
     void            force_push_conflicting_preset(const std::string& setting_id);
@@ -711,6 +729,9 @@ public:
     bool            check_and_save_current_preset_changes(const wxString& caption, const wxString& header, bool remember_choice = true, bool use_dont_save_insted_of_discard = false);
     void            apply_keeped_preset_modifications();
     bool            check_and_keep_current_preset_changes(const wxString& caption, const wxString& header, int action_buttons, bool* postponed_apply_of_keeped_changes = nullptr);
+    // The Discard of check_and_keep_current_preset_changes(): drops every modified preset's unsaved
+    // changes and reloads the presets.
+    void            discard_current_preset_changes();
     bool            can_load_project();
     bool            check_print_host_queue();
     bool            checked_tab(Tab* tab);
@@ -736,9 +757,13 @@ public:
     // Called on the GUI thread after an audit prompt stores a grant outside the Plugins dialog.
     // Refreshes an existing dialog instance; never creates or raises it.
     void            notify_plugin_permissions_changed(const std::string& plugin_key);
-    // Dialog-free plugin actions used by the speed dial: they never require the Plugins dialog to be open.
-    void            refresh_plugins();
-    void            install_local_plugin();
+    // Refresh Plugins, which needs no Plugins dialog: starts a run of Ops::start_plugin_refresh(), whose end a
+    // notification reports, and returns its ticket. A refresh asked for while one waits or runs is a run of its own
+    // after it, with a notification of its own. GUI thread.
+    Ops::RefreshTicket refresh_plugins();
+    // Shows the current plugin list in the Plugins dialog when it is open, after a change made outside it
+    // (the speed dial's refresh or install, a plugin loading). GUI thread; never creates or raises it.
+    void            update_plugins_dialog();
     void            open_terminal_dialog();
     void            open_speed_dial();
     ActionRegistry& action_registry() { return *m_action_registry; }

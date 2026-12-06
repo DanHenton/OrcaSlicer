@@ -119,6 +119,12 @@ draws while an object is dragged, measure the rise from the plate and apply only
 the nozzle cone and the head body. An object away from the toolhead, which only
 the rod or the lid can reach, is left to the precise check. The ring the user
 sees touches the object's outline exactly when the pre-slice check trips.
+Arrange and Fill bed follow the rule too: they keep objects the toolhead radius
+away from the tower, or only the nozzle cone when none of the objects they place
+is taller than the nozzle height, and keep those taller than the rod clearance
+out of its Y span. They measure the height from the plate. For the rod that is
+stricter than the precise check, which only refuses an object that rises past
+the rod clearance above the compacted tower.
 
 ## Merging sparse layers
 

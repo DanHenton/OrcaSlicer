@@ -157,6 +157,56 @@ void update_arrange_params(ArrangeParams& params, const DynamicPrintConfig* prin
     params.bed_shrink_y += params.brim_skirt_distance;
 }
 
+void update_arrange_items(ArrangePolygons& selected, ArrangePolygons& unselected, const DynamicPrintConfig* print_cfg, ArrangeParams& params)
+{
+    update_arrange_params(params, print_cfg, selected);
+    update_selected_items_axis_align(selected, print_cfg, params);
+    update_selected_items_inflation(selected, print_cfg, params);
+    update_unselected_items_inflation(unselected, print_cfg, params);
+}
+
+// The size of an item as the nester packs it, inflated with square joins and then turned by `rotation`.
+static Point packed_size(const ArrangePolygon &ap, coord_t inflation, double rotation)
+{
+    const ExPolygons inflated = inflation > 0 ? offset_ex(ap.poly, float(inflation), jtSquare) : ExPolygons();
+    Polygon          outline  = inflated.empty() ? ap.poly.contour : inflated.front().contour;
+    outline.rotate(rotation);
+    return outline.bounding_box().size();
+}
+
+// An item's inflation as set, the rotation it is measured at, and its packed size without and with the inflation.
+struct ItemSizes
+{
+    coord_t inflation;
+    double  rotation;
+    Point   bare;
+    Point   inflated;
+};
+
+// Lowers the inflation of `ap`, which starts as `item`'s, so it fits `room` where it can, and returns its packed size.
+static Point cap_to_room(ArrangePolygon &ap, const ItemSizes &item, const Point &room)
+{
+    Point size = item.inflated;
+    // The packed size grows convexly with the inflation, so one step along the line from the bare size
+    // fits the item, and a second covers rounding.
+    for (int pass = 0; pass < 2 && ap.inflation > 0 && (size.x() > room.x() || size.y() > room.y()); ++pass) {
+        double ratio = 1.;
+        for (int axis : {0, 1})
+            if (size[axis] > room[axis])
+                ratio = std::min(ratio, double(room[axis] - item.bare[axis]) / double(size[axis] - item.bare[axis]));
+        ap.inflation = coord_t(ap.inflation * std::max(0., ratio));
+        size         = packed_size(ap, ap.inflation, item.rotation);
+    }
+    return size;
+}
+
+// Whether the bed fills its bounding box, so the nester packs it as a box.
+static bool is_box_bed(const Points &bed)
+{
+    const BoundingBox bb(bed);
+    return 1.0 - std::abs(Polygon::area(bed)) / (double(bb.size().x()) * double(bb.size().y())) < 1e-3;
+}
+
 void update_selected_items_inflation(ArrangePolygons& selected, const DynamicPrintConfig* print_cfg, ArrangeParams& params) {
     // do not inflate brim_width. Objects are allowed to have overlapped brim.
     const Points      bed_shape = get_bed_shape(*print_cfg);
@@ -254,33 +304,13 @@ void update_selected_items_inflation(ArrangePolygons& selected, const DynamicPri
     // where the largest item needs it. The skirt keeps its room: pushing a skirt off
     // the bed is worse than saying the item does not fit.
     if (!selected.empty()) {
-        coord_t max_width = 0, max_height = 0;
-        for (const ArrangePolygon &ap : selected) {
-            BoundingBox apbb      = ap.poly.contour.bounding_box();
-            coord_t     inflation = ap.inflation;
-            if (params.is_seq_print) {
-                // Printing by object, the inflation only keeps objects apart and may reach past the edge,
-                // so measure the object itself, leaving EPSILON for rounding when it fills the bed. Measure
-                // it as the nester packs it, inflated with square joins and then turned, since the corners
-                // of that outline reach past the inflation.
-                const ExPolygons inflated = offset_ex(ap.poly, float(ap.inflation), jtSquare);
-                Polygon          outline  = inflated.empty() ? ap.poly.contour : inflated.front().contour;
-                outline.rotate(ap.rotation);
-                apbb      = outline.bounding_box();
-                inflation = scaled(EPSILON) - (inflated.empty() ? 0 : ap.inflation);
-            }
-            max_width  = std::max(max_width, apbb.size().x() + 2 * inflation);
-            max_height = std::max(max_height, apbb.size().y() + 2 * inflation);
-        }
-        auto margin = [](coord_t bed, coord_t item) { return std::max(0., unscale<double>(bed - item) / 2.); };
-        params.bed_shrink_x = std::min<double>(params.bed_shrink_x, std::max<double>(params.brim_skirt_distance, margin(bedbb.size().x(), max_width)));
-        params.bed_shrink_y = std::min<double>(params.bed_shrink_y, std::max<double>(params.brim_skirt_distance, margin(bedbb.size().y(), max_height)));
+        auto margin = [&](coord_t bed, coord_t item) { return std::max(0., unscale<double>(bed - item + 2 * (reach - slack)) / 2.); };
+        params.bed_shrink_x = std::min<double>(params.bed_shrink_x, std::max<double>(params.brim_skirt_distance, margin(bedbb.size().x(), largest.x())));
+        params.bed_shrink_y = std::min<double>(params.bed_shrink_y, std::max<double>(params.brim_skirt_distance, margin(bedbb.size().y(), largest.y())));
     }
-    // Printing by object, grow the bed by the objects' inflation, so the objects themselves keep the bed margin.
-    if (params.is_seq_print) {
-        params.bed_shrink_x -= unscale<float>(params.min_obj_distance) / 2;
-        params.bed_shrink_y -= unscale<float>(params.min_obj_distance) / 2;
-    }
+    // Grow the bed by the reach, so the items themselves keep the bed margin.
+    params.bed_shrink_x -= unscale<float>(reach);
+    params.bed_shrink_y -= unscale<float>(reach);
 }
 
 void update_unselected_items_inflation(ArrangePolygons& unselected, const DynamicPrintConfig* print_cfg, const ArrangeParams& params)
