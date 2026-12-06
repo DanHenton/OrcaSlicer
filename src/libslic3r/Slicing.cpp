@@ -256,7 +256,10 @@ std::vector<coordf_t> layer_height_profile_from_ranges(
     for (t_layer_config_ranges::const_iterator it_range = layer_config_ranges.begin(); it_range != layer_config_ranges.end(); ++ it_range) {
         coordf_t lo = it_range->first.first;
         coordf_t hi = std::min(it_range->first.second, slicing_params.object_print_z_uncompensated_height());
-        coordf_t height = it_range->second.option("layer_height")->getFloat();
+        // Height ranges may only override non-height settings (e.g. wall_loops). Missing
+        // layer_height must fall back to the process default — never null-deref.
+        const ConfigOption *lh_opt = it_range->second.option("layer_height");
+        coordf_t height = (lh_opt != nullptr) ? lh_opt->getFloat() : slicing_params.layer_height;
         if (! ranges_non_overlapping.empty())
             // Trim current low with the last high.
             lo = std::max(lo, ranges_non_overlapping.back().first.second);

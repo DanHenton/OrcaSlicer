@@ -168,6 +168,23 @@ Response Controller::handle(const Request &req)
         }
     }
 
+    if (path == "/api/object/height_ranges") {
+        if (req.method == "GET") {
+            try {
+                return get_height_ranges(query(req.target));
+            } catch (const std::exception &e) {
+                return {503, {{"error", "ui_unavailable"}, {"detail", e.what()}}};
+            }
+        }
+        if (req.method == "PUT") {
+            try {
+                return put_height_ranges(req.body);
+            } catch (const std::exception &e) {
+                return {503, {{"error", "ui_unavailable"}, {"detail", e.what()}}};
+            }
+        }
+    }
+
     return {404, {{"error", "not_found"}, {"path", path}}};
 }
 

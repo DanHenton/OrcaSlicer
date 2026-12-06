@@ -27,6 +27,10 @@ Response save_project(const std::string &body);
 Response export_gcode_to_path(const std::string &body);
 Response new_project(const std::string &body);
 
+// Per-object height ranges (print Z from bed); GET query object_index=, PUT JSON body.
+Response get_height_ranges(const std::string &query);
+Response put_height_ranges(const std::string &body);
+
 }}} // namespace Slic3r::GUI::PrintingAPI
 
 #endif
